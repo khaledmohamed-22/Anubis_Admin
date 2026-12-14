@@ -17,7 +17,7 @@
         {{ isEditing ? "Update Payment Method" : "Add New Method" }}
       </h4>
 
-      <form @submit.prevent="handleSubmit">
+      <form novalidate @submit.prevent="handleSubmit">
         <div class="row g-3">
           <!-- Name -->
           <div class="col-md-4">
@@ -25,9 +25,13 @@
             <input
               v-model="currentMethod.name"
               class="form-control custom-input"
+              :class="{ 'is-invalid': errors.name }"
               placeholder="e.g., Vodafone Cash"
               required
             />
+            <div v-if="errors.name" class="invalid-feedback d-block">
+              {{ errors.name }}
+            </div>
           </div>
 
           <!-- Provider (Number/ID) -->
@@ -36,9 +40,13 @@
             <input
               v-model="currentMethod.Provider"
               class="form-control custom-input"
+              :class="{ 'is-invalid': errors.Provider }"
               placeholder="e.g., 010xxxxxxx"
               required
             />
+            <div v-if="errors.Provider" class="invalid-feedback d-block">
+              {{ errors.Provider }}
+            </div>
           </div>
 
           <!-- Type -->
@@ -59,6 +67,11 @@
         <!-- Buttons -->
         <div class="text-center mt-4 d-flex gap-3 justify-content-center">
           <button
+            v-guest-lock="
+              isEditing
+                ? 'Updating payment settings'
+                : 'Adding a payment method'
+            "
             type="submit"
             class="btn btn-gradient px-5 py-2 fw-semibold"
             :disabled="isSaving"
@@ -98,11 +111,29 @@
         <p class="mt-2">Loading payment methods...</p>
       </div>
 
+      <!-- Error State -->
+      <EmptyState
+        v-else-if="loadError"
+        icon="bi-wifi-off"
+        title="Couldn't load payment methods"
+        message="The payment provider service didn't respond. It may be waking up — try again in a moment."
+      >
+        <button
+          type="button"
+          class="agms-btn agms-btn-sm"
+          @click="fetchMethods"
+        >
+          <i class="bi bi-arrow-clockwise"></i> Retry
+        </button>
+      </EmptyState>
+
       <!-- Empty State -->
-      <div v-else-if="methods.length === 0" class="text-center text-muted py-4">
-        <i class="bi bi-wallet2 fs-1"></i>
-        <p class="mt-3">No payment methods found.</p>
-      </div>
+      <EmptyState
+        v-else-if="methods.length === 0"
+        icon="bi-wallet2"
+        title="No payment methods yet"
+        message="Add your first provider using the form above."
+      />
 
       <!-- Table -->
       <div v-else class="table-responsive">
@@ -130,6 +161,7 @@
               <td>
                 <!-- Toggle Status Button -->
                 <button
+                  v-guest-lock="'Changing payment settings'"
                   class="btn btn-sm"
                   :class="
                     method.status === 'active' ? 'btn-success' : 'btn-secondary'
@@ -148,13 +180,17 @@
               </td>
               <td>
                 <button
+                  v-guest-lock="'Editing payment methods'"
                   class="btn btn-outline-primary btn-sm me-2 btn-gradient"
+                  aria-label="Edit method"
                   @click="editMethod(method)"
                 >
                   <i class="bi bi-pencil-square"></i>
                 </button>
                 <button
+                  v-guest-lock="'Deleting payment methods'"
                   class="btn btn-outline-danger btn-sm btn-gradient"
+                  aria-label="Delete method"
                   @click="deleteMethod(method._id)"
                 >
                   <i class="bi bi-trash"></i>
@@ -171,6 +207,10 @@
 <script setup>
 import { ref, onMounted } from "vue";
 import axios from "axios";
+import EmptyState from "../components/ui/EmptyState.vue";
+import { guardWrite } from "../composables/useGuest";
+import { confirmDialog } from "../stores/confirm";
+import { toast } from "../stores/toast";
 
 // ✅ API Base URL
 const API_URL =
@@ -181,6 +221,8 @@ const isLoading = ref(false);
 const isSaving = ref(false);
 const isToggling = ref(null); // Stores ID of item currently toggling
 const isEditing = ref(false);
+const loadError = ref(false);
+const errors = ref({});
 
 const currentMethod = ref({
   _id: null,
@@ -192,13 +234,15 @@ const currentMethod = ref({
 // --- 1. Fetch All Methods (GET) ---
 const fetchMethods = async () => {
   isLoading.value = true;
+  loadError.value = false;
   try {
     const response = await axios.get(API_URL);
     // Handle different response structures (data.data or just data)
     methods.value = response.data.data || response.data || [];
   } catch (error) {
     console.error("Error fetching methods:", error);
-    // Optional: alert("Failed to load payment methods.");
+    loadError.value = true;
+    toast.error("Failed to load payment methods.");
   } finally {
     isLoading.value = false;
   }
@@ -206,6 +250,19 @@ const fetchMethods = async () => {
 
 // --- 2. Create or Update (POST / PUT) ---
 const handleSubmit = async () => {
+  if (
+    !guardWrite(
+      isEditing.value ? "Updating payment settings" : "Adding a payment method"
+    )
+  )
+    return;
+  const e = {};
+  if (!String(currentMethod.value.name || "").trim())
+    e.name = "Enter a method name.";
+  if (!String(currentMethod.value.Provider || "").trim())
+    e.Provider = "Enter the provider number or ID.";
+  errors.value = e;
+  if (Object.keys(e).length) return;
   isSaving.value = true;
   try {
     const payload = {
@@ -217,18 +274,18 @@ const handleSubmit = async () => {
     if (isEditing.value) {
       // Update (PUT)
       await axios.put(API_URL + currentMethod.value._id, payload);
-      alert("✅ Payment method updated!");
+      toast.success("Payment method updated.");
     } else {
       // Create (POST)
       await axios.post(API_URL, payload);
-      alert("✅ Payment method created!");
+      toast.success("Payment method created.");
     }
 
     resetForm();
     await fetchMethods(); // Refresh list
   } catch (error) {
     console.error("Error saving method:", error);
-    alert("Failed to save payment method.");
+    toast.error("Failed to save payment method.");
   } finally {
     isSaving.value = false;
   }
@@ -236,21 +293,27 @@ const handleSubmit = async () => {
 
 // --- 3. Delete Method (DELETE) ---
 const deleteMethod = async (id) => {
-  if (confirm("Are you sure you want to delete this payment method?")) {
-    try {
-      await axios.delete(API_URL + id);
-      methods.value = methods.value.filter((m) => m._id !== id); // Optimistic update
-      alert("Method deleted successfully.");
-    } catch (error) {
-      console.error("Error deleting method:", error);
-      alert("Failed to delete method.");
-    }
+  if (!guardWrite("Deleting payment methods")) return;
+  const ok = await confirmDialog({
+    title: "Delete this payment method?",
+    message: "Members will no longer be able to pay with it.",
+    confirmText: "Delete",
+  });
+  if (!ok) return;
+  try {
+    await axios.delete(API_URL + id);
+    methods.value = methods.value.filter((m) => m._id !== id); // Optimistic update
+    toast.success("Payment method deleted.");
+  } catch (error) {
+    console.error("Error deleting method:", error);
+    toast.error("Failed to delete method.");
   }
 };
 
 // --- 4. Toggle Status (PATCH) ---
 const toggleStatus = async (method) => {
-  if (!method._id) return alert("Invalid method ID.");
+  if (!guardWrite("Changing payment settings")) return;
+  if (!method._id) return toast.error("Invalid method ID.");
 
   isToggling.value = method._id;
 
@@ -267,19 +330,21 @@ const toggleStatus = async (method) => {
   } catch (error) {
     console.error("Error changing status:", error);
     method.status = oldStatus; // revert on failure
-    alert("Failed to update status.");
+    toast.error("Failed to update status.");
   } finally {
     isToggling.value = null;
   }
 };
 // --- Helper Methods ---
 const editMethod = (method) => {
+  if (!guardWrite("Editing payment methods")) return;
   isEditing.value = true;
   currentMethod.value = { ...method }; // Clone data
   window.scrollTo(0, 0);
 };
 
 const resetForm = () => {
+  errors.value = {};
   isEditing.value = false;
   currentMethod.value = { _id: null, name: "", Provider: "", type: "wallet" };
 };

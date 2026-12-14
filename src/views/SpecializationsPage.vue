@@ -12,16 +12,20 @@
         {{ isEditing ? "Update Specialization" : "Create New Specialization" }}
       </h4>
 
-      <form @submit.prevent="handleSubmit">
+      <form novalidate @submit.prevent="handleSubmit">
         <div class="row g-3">
           <div class="col-md-6">
             <label class="form-label text-light">Specialization Name</label>
             <input
               v-model="newItem.name"
               class="form-control custom-input"
+              :class="{ 'is-invalid': errors.name }"
               placeholder="e.g., CrossFit"
               required
             />
+            <div v-if="errors.name" class="invalid-feedback d-block">
+              {{ errors.name }}
+            </div>
           </div>
 
           <div class="col-md-6">
@@ -29,9 +33,13 @@
             <input
               v-model="newItem.description"
               class="form-control custom-input"
+              :class="{ 'is-invalid': errors.description }"
               placeholder="e.g., High-intensity fitness"
               required
             />
+            <div v-if="errors.description" class="invalid-feedback d-block">
+              {{ errors.description }}
+            </div>
           </div>
 
           <div class="col-md-12">
@@ -41,8 +49,10 @@
                 <i class="bi bi-upload me-2"></i> Choose Icon
               </label>
               <input
+                v-guest-lock="'Uploading icons'"
                 type="file"
                 id="fileInput"
+                accept="image/*"
                 class="d-none"
                 @change="onFileChange"
                 ref="fileInput"
@@ -72,6 +82,11 @@
           class="text-center mt-4 d-flex flex-wrap justify-content-center gap-3"
         >
           <button
+            v-guest-lock="
+              isEditing
+                ? 'Updating specializations'
+                : 'Creating specializations'
+            "
             type="submit"
             class="btn btn-gradient px-5 py-2 fw-semibold"
             :disabled="isUploading"
@@ -110,7 +125,25 @@
           <span class="spinner-border spinner-border-sm me-2"></span>
           Loading specializations...
         </p>
-        <p v-else>No specializations found. Add one above!</p>
+        <EmptyState
+          v-else
+          icon="bi-stars"
+          title="No specializations yet"
+          :message="
+            loadFailed
+              ? 'The service did not respond. Try again shortly.'
+              : 'Add one using the form above.'
+          "
+        >
+          <button
+            v-if="loadFailed"
+            type="button"
+            class="agms-btn agms-btn-sm"
+            @click="fetchSpecializations"
+          >
+            <i class="bi bi-arrow-clockwise"></i> Retry
+          </button>
+        </EmptyState>
       </div>
 
       <div v-else class="table-responsive">
@@ -131,12 +164,18 @@
               class="table-row-custom"
             >
               <td>
-                <img :src="spec.imageUrl" alt="icon" class="table-icon" />
+                <img
+                  :src="spec.imageUrl"
+                  alt="icon"
+                  class="table-icon"
+                  loading="lazy"
+                />
               </td>
               <td>{{ spec.name }}</td>
               <td>{{ spec.description }}</td>
               <td>
                 <button
+                  v-guest-lock="'Editing specializations'"
                   class="btn btn-outline-primary btn-sm me-2 btn-gradient"
                   @click="editItem(spec)"
                   title="Edit this specialization"
@@ -144,6 +183,7 @@
                   <i class="bi bi-pencil-square"></i> Edit
                 </button>
                 <button
+                  v-guest-lock="'Deleting specializations'"
                   class="btn btn-outline-danger btn-sm btn-gradient btn-glass-delete"
                   @click="deleteItem(spec._id)"
                   title="Delete this specialization"
@@ -162,6 +202,10 @@
 <script setup>
 import { ref, onMounted } from "vue";
 import axios from "axios";
+import EmptyState from "../components/ui/EmptyState.vue";
+import { guardWrite } from "../composables/useGuest";
+import { confirmDialog } from "../stores/confirm";
+import { toast } from "../stores/toast";
 
 // --- API Endpoints ---
 // const IMAGE_UPLOAD_API =
@@ -177,6 +221,8 @@ const specializations = ref([]);
 const isLoading = ref(false);
 const isUploading = ref(false);
 const isEditing = ref(false);
+const loadFailed = ref(false);
+const errors = ref({});
 
 const newItem = ref({
   _id: null,
@@ -194,6 +240,7 @@ const fileInput = ref(null);
 // 1. Fetch all specializations
 const fetchSpecializations = async () => {
   isLoading.value = true;
+  loadFailed.value = false;
   try {
     const response = await axios.get(GET_ALL_API);
     // API بيرجع data داخل object => response.data.data
@@ -201,6 +248,8 @@ const fetchSpecializations = async () => {
   } catch (error) {
     console.error("Error fetching specializations:", error);
     specializations.value = [];
+    loadFailed.value = true;
+    toast.error("Failed to load specializations.");
   } finally {
     isLoading.value = false;
   }
@@ -221,6 +270,18 @@ const onFileChange = (e) => {
 
 // 3. Handle form submission
 const handleSubmit = async () => {
+  if (
+    !guardWrite(
+      isEditing.value ? "Updating specializations" : "Creating specializations"
+    )
+  )
+    return;
+  const e = {};
+  if (!String(newItem.value.name || "").trim()) e.name = "Enter a name.";
+  if (!String(newItem.value.description || "").trim())
+    e.description = "Enter a description.";
+  errors.value = e;
+  if (Object.keys(e).length) return;
   isUploading.value = true;
 
   try {
@@ -241,7 +302,7 @@ const handleSubmit = async () => {
 
     // --- STEP 2: Check image exists ---
     if (!newItem.value.imageUrl) {
-      alert("Please select an image for the specialization.");
+      toast.warning("Please select an image for the specialization.");
       isUploading.value = false;
       return;
     }
@@ -259,13 +320,13 @@ const handleSubmit = async () => {
         `https://anubis-v3-specialization-service.onrender.com/api/v3/specializations/${newItem.value._id}`,
         payload
       );
-      alert("Specialization updated successfully!");
+      toast.success("Specialization updated.");
     } else {
       await axios.post(
         "https://anubis-v3-specialization-service.onrender.com/api/v3/specializations/",
         payload
       );
-      alert("Specialization created successfully!");
+      toast.success("Specialization created.");
     }
 
     await fetchSpecializations(); // refresh table
@@ -275,9 +336,8 @@ const handleSubmit = async () => {
       "Error creating/updating specialization:",
       err.response || err
     );
-    alert(
-      "Failed to save specialization. Check console for details. " +
-        (err.response?.data?.message || "")
+    toast.error(
+      err.response?.data?.message || "Failed to save specialization."
     );
   } finally {
     isUploading.value = false;
@@ -286,20 +346,26 @@ const handleSubmit = async () => {
 
 // 4. Delete an item
 const deleteItem = async (id) => {
-  if (confirm("Are you sure you want to delete this specialization?")) {
-    try {
-      await axios.delete(MANAGE_SPECIALIZATION_API + id);
-      specializations.value = specializations.value.filter((s) => s._id !== id);
-      alert("Deleted successfully!");
-    } catch (error) {
-      console.error("Failed to delete:", error);
-      alert("Failed to delete specialization.");
-    }
+  if (!guardWrite("Deleting specializations")) return;
+  const ok = await confirmDialog({
+    title: "Delete this specialization?",
+    message: "Coaches using it may lose this label.",
+    confirmText: "Delete",
+  });
+  if (!ok) return;
+  try {
+    await axios.delete(MANAGE_SPECIALIZATION_API + id);
+    specializations.value = specializations.value.filter((s) => s._id !== id);
+    toast.success("Specialization deleted.");
+  } catch (error) {
+    console.error("Failed to delete:", error);
+    toast.error("Failed to delete specialization.");
   }
 };
 
 // 5. Edit Item
 const editItem = (item) => {
+  if (!guardWrite("Editing specializations")) return;
   isEditing.value = true;
   newItem.value = { ...item };
   previewImage.value = item.imageUrl;
@@ -309,6 +375,7 @@ const editItem = (item) => {
 
 // 6. Reset Form
 const resetForm = () => {
+  errors.value = {};
   isEditing.value = false;
   newItem.value = { _id: null, name: "", description: "", imageUrl: "" };
   selectedFile.value = null;

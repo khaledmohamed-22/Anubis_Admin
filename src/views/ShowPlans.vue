@@ -39,7 +39,11 @@
         </div>
 
         <div class="col-md-2 text-end">
-          <router-link to="/createplan" class="btn btn-gradient w-100">
+          <router-link
+            v-guest-lock="'Creating plans'"
+            to="/createplan"
+            class="btn btn-gradient w-100"
+          >
             + Add Plan
           </router-link>
         </div>
@@ -55,6 +59,13 @@
     <div v-else-if="error" class="text-center text-danger py-5">
       <i class="bi bi-exclamation-triangle fs-1"></i>
       <p class="mt-2">Error: {{ error }}</p>
+      <button
+        type="button"
+        class="btn btn-gradient btn-sm px-4"
+        @click="fetchPlans"
+      >
+        <i class="bi bi-arrow-clockwise"></i> Retry
+      </button>
     </div>
 
     <div class="row g-4" v-else-if="filteredPlans.length">
@@ -93,10 +104,18 @@
             <!-- Action Buttons -->
             <div class="plan-buttons mt-4">
               <!-- ✅ CHANGED: Opens Modal -->
-              <button class="btn btn-edit" @click="openEditModal(plan)">
+              <button
+                v-guest-lock="'Editing plans'"
+                class="btn btn-edit"
+                @click="openEditModal(plan)"
+              >
                 <i class="bi bi-pencil-square"></i> Edit
               </button>
-              <button class="btn btn-delete" @click="deletePlan(plan._id)">
+              <button
+                v-guest-lock="'Deleting plans'"
+                class="btn btn-delete"
+                @click="deletePlan(plan._id)"
+              >
                 <i class="bi bi-trash"></i> Delete
               </button>
             </div>
@@ -113,116 +132,143 @@
     <!-- ========================================== -->
     <!-- 🛠️ EDIT PLAN MODAL -->
     <!-- ========================================== -->
-    <div v-if="showEditModal" class="modal-overlay">
-      <div class="edit-card shadow">
-        <div class="d-flex justify-content-between align-items-center mb-4">
-          <h3 class="title mb-0">Edit Subscription Plan</h3>
-          <button
-            class="btn-close btn-close-white"
-            @click="closeEditModal"
-          ></button>
-        </div>
-
-        <form @submit.prevent="updatePlan" class="form-area">
-          <div class="form-group">
-            <label>Plan Name</label>
-            <input
-              v-model="currentPlan.name"
-              type="text"
-              class="form-control"
-              placeholder="Enter plan name"
-              required
-            />
+    <transition name="modal-fx">
+      <div
+        v-if="showEditModal"
+        class="modal-overlay"
+        @mousedown.self="closeEditModal"
+      >
+        <div
+          class="edit-card shadow"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Edit subscription plan"
+        >
+          <div class="d-flex justify-content-between align-items-center mb-4">
+            <h3 class="title mb-0">Edit Subscription Plan</h3>
+            <button
+              type="button"
+              aria-label="Close"
+              class="btn-close btn-close-white"
+              @click="closeEditModal"
+            ></button>
           </div>
 
-          <div class="form-row three-col">
+          <form novalidate @submit.prevent="updatePlan" class="form-area">
             <div class="form-group">
-              <label>Price (EGP)</label>
+              <label>Plan Name</label>
               <input
-                v-model.number="currentPlan.price"
-                type="number"
+                v-model="currentPlan.name"
+                type="text"
                 class="form-control"
+                placeholder="Enter plan name"
                 required
               />
             </div>
 
-            <div class="form-group">
-              <label>Discount (%)</label>
-              <input
-                v-model.number="currentPlan.discount_percent"
-                type="number"
-                min="0"
-                max="100"
-                class="form-control"
-              />
-            </div>
-
-            <div class="form-group">
-              <label>Duration (Days)</label>
-              <input
-                v-model.number="currentPlan.duration_days"
-                type="number"
-                class="form-control"
-                required
-              />
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label>Support Level</label>
-            <select v-model="currentPlan.support_level" class="form-control">
-              <option value="Basic">Basic</option>
-              <option value="Standard">Standard</option>
-              <option value="Premium">Premium</option>
-              <option value="24/7">24/7</option>
-            </select>
-          </div>
-
-          <div class="form-group">
-            <label>Features</label>
-            <div class="features-list">
-              <div
-                v-for="(feature, index) in features"
-                :key="index"
-                class="feature-item"
-              >
+            <div class="form-row three-col">
+              <div class="form-group">
+                <label>Price (EGP)</label>
                 <input
-                  v-model="features[index]"
-                  type="text"
+                  v-model.number="currentPlan.price"
+                  type="number"
+                  min="1"
                   class="form-control"
-                  placeholder="Enter feature"
+                  required
                 />
+              </div>
+
+              <div class="form-group">
+                <label>Discount (%)</label>
+                <input
+                  v-model.number="currentPlan.discount_percent"
+                  type="number"
+                  min="0"
+                  max="100"
+                  class="form-control"
+                />
+              </div>
+
+              <div class="form-group">
+                <label>Duration (Days)</label>
+                <input
+                  v-model.number="currentPlan.duration_days"
+                  type="number"
+                  min="1"
+                  class="form-control"
+                  required
+                />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Support Level</label>
+              <select v-model="currentPlan.support_level" class="form-control">
+                <option value="Basic">Basic</option>
+                <option value="Standard">Standard</option>
+                <option value="Premium">Premium</option>
+                <option value="24/7">24/7</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>Features</label>
+              <div class="features-list">
+                <div
+                  v-for="(feature, index) in features"
+                  :key="index"
+                  class="feature-item"
+                >
+                  <input
+                    v-model="features[index]"
+                    type="text"
+                    class="form-control"
+                    placeholder="Enter feature"
+                  />
+                  <button
+                    type="button"
+                    class="btn remove-feature"
+                    @click="removeFeature(index)"
+                  >
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </div>
                 <button
                   type="button"
-                  class="btn remove-feature"
-                  @click="removeFeature(index)"
+                  class="btn add-feature"
+                  @click="addFeature"
                 >
-                  <i class="bi bi-trash"></i>
+                  <i class="bi bi-plus-lg"></i> Add Feature
                 </button>
               </div>
-              <button type="button" class="btn add-feature" @click="addFeature">
-                <i class="bi bi-plus-lg"></i> Add Feature
+            </div>
+
+            <div class="buttons mt-3">
+              <button
+                v-guest-lock="'Saving plan changes'"
+                type="submit"
+                class="btn save-btn"
+                :disabled="isSaving"
+              >
+                <span
+                  v-if="isSaving"
+                  class="spinner-border spinner-border-sm me-2"
+                ></span>
+                {{ isSaving ? "Saving..." : "Save Changes" }}
               </button>
             </div>
-          </div>
-
-          <div class="buttons mt-3">
-            <button type="submit" class="btn save-btn" :disabled="isSaving">
-              <span
-                v-if="isSaving"
-                class="spinner-border spinner-border-sm me-2"
-              ></span>
-              {{ isSaving ? "Saving..." : "Save Changes" }}
-            </button>
-          </div>
-        </form>
+          </form>
+        </div>
       </div>
-    </div>
+    </transition>
   </div>
 </template>
 
 <script>
 import axios from "axios";
+import { guardWrite } from "../composables/useGuest";
+import { confirmDialog } from "../stores/confirm";
+import { toast } from "../stores/toast";
 
 const API_BASE_URL =
   "https://anubis-subscriptionplan.onrender.com/api/v2/subscription_plans/";
@@ -292,20 +338,27 @@ export default {
     },
 
     async deletePlan(planId) {
-      if (confirm("Are you sure you want to delete this plan?")) {
-        try {
-          await axios.delete(API_BASE_URL + planId);
-          this.plans = this.plans.filter((plan) => plan._id !== planId);
-          alert("Plan deleted successfully!");
-        } catch (error) {
-          console.error("Error deleting plan:", error);
-          alert("Error deleting plan.");
-        }
+      if (!guardWrite("Deleting plans")) return;
+      const ok = await confirmDialog({
+        title: "Delete this plan?",
+        message:
+          "Members already on this plan are not removed, but it can no longer be chosen.",
+        confirmText: "Delete plan",
+      });
+      if (!ok) return;
+      try {
+        await axios.delete(API_BASE_URL + planId);
+        this.plans = this.plans.filter((plan) => plan._id !== planId);
+        toast.success("Plan deleted.");
+      } catch (error) {
+        console.error("Error deleting plan:", error);
+        toast.error("Error deleting plan.");
       }
     },
 
     // --- Edit Modal Logic ---
     openEditModal(plan) {
+      if (!guardWrite("Editing plans")) return;
       // Deep copy the plan so edits don't affect the list view until saved
       this.currentPlan = JSON.parse(JSON.stringify(plan));
       // Initialize discount if missing
@@ -332,6 +385,23 @@ export default {
     },
 
     async updatePlan() {
+      if (!guardWrite("Saving plan changes")) return;
+      const cp = this.currentPlan;
+      if (!String(cp.name || "").trim()) {
+        toast.error("Plan name is required.");
+        return;
+      }
+      if (!(Number(cp.price) > 0) || !(Number(cp.duration_days) > 0)) {
+        toast.error("Price and duration must be greater than zero.");
+        return;
+      }
+      const discount =
+        cp.discount_percent === "" ? 0 : Number(cp.discount_percent);
+      if (!(discount >= 0 && discount <= 100)) {
+        toast.error("Discount must be between 0 and 100%.");
+        return;
+      }
+      cp.discount_percent = discount;
       this.isSaving = true;
       try {
         const planId = this.currentPlan._id || this.currentPlan.id;
@@ -357,15 +427,20 @@ export default {
           const discountPayload = {
             discount_percent: this.currentPlan.discount_percent,
           };
-          await axios.PUT(`${API_BASE_URL}${planId}/discount`, discountPayload);
+          // FIX: was `axios.PUT` (undefined → TypeError after the plan was already
+          // saved). Uses POST, matching EditPlan.vue's discount request.
+          await axios.post(
+            `${API_BASE_URL}${planId}/discount`,
+            discountPayload
+          );
         }
 
-        alert("✅ Plan updated successfully!");
+        toast.success("Plan updated.");
         this.closeEditModal();
         await this.fetchPlans(); // Refresh the list
       } catch (error) {
         console.error("Error updating plan:", error);
-        alert("Failed to update plan.");
+        toast.error("Failed to update plan.");
       } finally {
         this.isSaving = false;
       }

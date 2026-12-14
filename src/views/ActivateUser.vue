@@ -2,17 +2,71 @@
   <div class="container py-5">
     <div class="text-center mb-5">
       <h2 class="gradient-text fw-bold display-6">User Activation Panel</h2>
-      <p class="text-white-50">
+      <p class="text-white-50 mb-2">
         Manage trainee subscriptions and verify payment proofs.
       </p>
+      <DemoBadge
+        hint="No payments API is connected. These requests are sample data stored in this browser."
+      />
     </div>
 
     <div class="card glass-card border-0 shadow-lg p-4 rounded-4">
-      <h4 class="fw-semibold mb-4">Payment & Subscription Requests</h4>
-
-      <div v-if="requests.length === 0" class="text-center text-muted py-4">
-        No pending requests found.
+      <div
+        class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4"
+      >
+        <h4 class="fw-semibold m-0">Payment &amp; Subscription Requests</h4>
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+          <div class="filter-tabs" role="tablist">
+            <button
+              type="button"
+              :class="{ active: filter === 'all' }"
+              @click="filter = 'all'"
+            >
+              All ({{ requests.length }})
+            </button>
+            <button
+              type="button"
+              :class="{ active: filter === 'pending' }"
+              @click="filter = 'pending'"
+            >
+              Pending ({{ pending.length }})
+            </button>
+            <button
+              type="button"
+              :class="{ active: filter === 'active' }"
+              @click="filter = 'active'"
+            >
+              Active
+            </button>
+          </div>
+          <input
+            v-model="search"
+            type="search"
+            class="form-control search-box"
+            placeholder="Search trainee…"
+            aria-label="Search trainee"
+          />
+          <button
+            v-guest-lock="'Resetting demo requests'"
+            type="button"
+            class="btn btn-outline-light btn-sm"
+            @click="resetDemo"
+          >
+            <i class="bi bi-arrow-counterclockwise"></i> Reset demo
+          </button>
+        </div>
       </div>
+
+      <EmptyState
+        v-if="visible.length === 0"
+        icon="bi-person-check"
+        :title="requests.length === 0 ? 'No requests' : 'No matching requests'"
+        :message="
+          requests.length === 0
+            ? 'Payment requests will appear here.'
+            : 'Try another filter or search term.'
+        "
+      />
 
       <div v-else class="table-responsive">
         <table class="table align-middle table-hover text-white">
@@ -27,12 +81,16 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="req in requests" :key="req.payment._id">
+            <tr v-for="req in visible" :key="req.payment._id">
               <td>
                 <div class="d-flex align-items-center gap-3">
                   <img
-                    :src="req.payment.trainee_data.profile_Image"
+                    :src="
+                      req.payment.trainee_data.profile_Image ||
+                      avatarFor(nameOf(req))
+                    "
                     alt="Profile"
+                    @error="onImgError($event, req)"
                     class="rounded-circle border border-2 border-white"
                     style="width: 50px; height: 50px; object-fit: cover"
                   />
@@ -80,13 +138,13 @@
               </td>
 
               <td>
-                <a
-                  :href="req.payment.payment_proof"
-                  target="_blank"
+                <button
+                  type="button"
                   class="btn btn-sm btn-outline-info rounded-pill"
+                  @click="openReceipt(req)"
                 >
                   <i class="bi bi-image me-1"></i> View Receipt
-                </a>
+                </button>
               </td>
 
               <td>
@@ -109,6 +167,7 @@
               <td class="text-end">
                 <button
                   v-if="!req.payment.trainee_data.is_Subscribed"
+                  v-guest-lock="'Activating users'"
                   class="btn btn-success btn-sm px-3 rounded-pill shadow-sm"
                   @click="toggleSubscription(req.payment._id, true)"
                 >
@@ -117,6 +176,7 @@
 
                 <button
                   v-else
+                  v-guest-lock="'Deactivating users'"
                   class="btn btn-danger btn-sm px-3 rounded-pill shadow-sm"
                   @click="toggleSubscription(req.payment._id, false)"
                 >
@@ -128,96 +188,129 @@
         </table>
       </div>
     </div>
+
+    <!-- Receipt viewer -->
+    <transition name="modal-fx">
+      <div
+        v-if="receipt"
+        class="agms-modal-backdrop"
+        @mousedown.self="receipt = null"
+      >
+        <div
+          class="agms-modal receipt-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Payment receipt"
+        >
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="m-0 fw-bold">Payment receipt</h5>
+            <button
+              type="button"
+              class="btn-close btn-close-white"
+              aria-label="Close"
+              @click="receipt = null"
+            ></button>
+          </div>
+          <img
+            :src="receipt.src"
+            alt="Payment receipt"
+            class="img-fluid rounded-3 receipt-img"
+            @error="receiptFailed = true"
+          />
+          <p v-if="receiptFailed" class="text-danger small mt-2">
+            The receipt image could not be loaded.
+          </p>
+          <p v-if="receipt.isDemo" class="agms-hint mt-2">
+            Demo receipt — generated for the sample data.
+          </p>
+        </div>
+      </div>
+    </transition>
   </div>
 </template>
 
 <script setup>
-import { ref } from "vue";
+import { ref, computed } from "vue";
+import DemoBadge from "../components/ui/DemoBadge.vue";
+import EmptyState from "../components/ui/EmptyState.vue";
+import {
+  activation,
+  pendingRequests as pending,
+  setSubscription,
+  resetActivationDemo,
+} from "../stores/activation";
+import { guardWrite } from "../composables/useGuest";
+import { confirmDialog } from "../stores/confirm";
+import { toast } from "../stores/toast";
+import { avatarFor, demoReceipt } from "../utils/avatar";
 
-// MOCK DATA: Initialized with the structure you provided
-const requests = ref([
-  {
-    message: "Payment completed successfully",
-    payment: {
-      _id: "691cb96fc987fa1355620587",
-      Trainee_Profile: "69009a037bf91df00abc5632",
-      trainee_data: {
-        _id: "69009a037bf91df00abc5632",
-        name: {
-          first_name: "ziad",
-          last_name: "assem",
-          middle_name: "ziad",
-        },
-        date_of_birth: "2008-03-03T00:00:00.000Z",
-        age: 17,
-        is_Subscribed: false, // This is what we toggle
-        gender: "male",
-        effort_level: "Moderate",
-        gone_Days: 5,
-        __v: 0,
-        profile_Image:
-          "https://res.cloudinary.com/dz4ujk3p1/image/upload/v1761647159/Anubis/Trainee%20Profile/Profile%20Image/riacu6wmw4xramsxlr5a.jpg",
-      },
-      SubscriptionPlan: "691c895f849e0e3a174ad1d9",
-      amount: 300,
-      payment_provider: "691c9b66d6cf4b531d56e05c",
-      status: "completed",
-      payment_proof: "https://via.placeholder.com/150", // Placeholder for demo
-      createdAt: "2025-11-18T18:22:39.902Z",
-      updatedAt: "2025-11-18T18:24:32.091Z",
-      __v: 0,
-      paid_at: "2025-11-18T18:24:32.090Z",
-    },
-  },
-  // Duplicate entry for visualization purposes as per your prompt example
-  {
-    message: "Payment completed successfully",
-    payment: {
-      _id: "691cb96fc987fa1355620588", // Changed ID slightly to avoid key conflict
-      Trainee_Profile: "69009a037bf91df00abc5632",
-      trainee_data: {
-        _id: "69009a037bf91df00abc5632",
-        name: {
-          first_name: "Ahmed",
-          last_name: "Ali",
-          middle_name: "Samir",
-        },
-        date_of_birth: "2005-03-03T00:00:00.000Z",
-        age: 20,
-        is_Subscribed: true, // Example of an already active user
-        gender: "male",
-        effort_level: "High",
-        gone_Days: 12,
-        __v: 0,
-        profile_Image:
-          "https://ui-avatars.com/api/?name=Ahmed+Ali&background=random",
-      },
-      SubscriptionPlan: "691c895f849e0e3a174ad1d9",
-      amount: 500,
-      payment_provider: "691c9b66d6cf4b531d56e05c",
-      status: "completed",
-      payment_proof: "https://via.placeholder.com/150",
-      createdAt: "2025-11-19T10:00:00.000Z",
-      updatedAt: "2025-11-19T10:05:00.000Z",
-      __v: 0,
-      paid_at: "2025-11-19T10:05:00.000Z",
-    },
-  },
-]);
+// Requests come from a shared (demo) store so the dashboard stays in sync.
+const requests = computed(() => activation.requests);
+const filter = ref("all");
+const search = ref("");
+const receipt = ref(null);
+const receiptFailed = ref(false);
 
-// Toggle Function
-const toggleSubscription = (paymentId, status) => {
+const nameOf = (req) => {
+  const n = req.payment.trainee_data.name;
+  return [n.first_name, n.last_name].filter(Boolean).join(" ");
+};
+
+const visible = computed(() => {
+  const q = search.value.trim().toLowerCase();
+  return requests.value.filter((r) => {
+    const active = !!r.payment.trainee_data.is_Subscribed;
+    if (filter.value === "pending" && active) return false;
+    if (filter.value === "active" && !active) return false;
+    return !q || nameOf(r).toLowerCase().includes(q);
+  });
+});
+
+const onImgError = (event, req) => {
+  event.target.src = avatarFor(nameOf(req));
+};
+
+const openReceipt = (req) => {
+  const real = req.payment.payment_proof;
+  receiptFailed.value = false;
+  receipt.value = real
+    ? { src: real, isDemo: false }
+    : { src: demoReceipt(req.payment.amount, nameOf(req)), isDemo: true };
+};
+
+// Toggle Function (admin only)
+const toggleSubscription = async (paymentId, status) => {
+  if (!guardWrite(status ? "Activating users" : "Deactivating users")) return;
   const req = requests.value.find((r) => r.payment._id === paymentId);
-  if (req) {
-    req.payment.trainee_data.is_Subscribed = status;
-    // Here you would typically make an API call to backend
-    // await api.post('/activate-user', { id: req.payment.trainee_data._id, status })
-    console.log(
-      `User ${req.payment.trainee_data.name.first_name} is now ${
-        status ? "Subscribed" : "Unsubscribed"
-      }`
-    );
-  }
+  if (!req) return;
+  const ok = await confirmDialog({
+    title: status ? "Activate this member?" : "Deactivate this member?",
+    message: status
+      ? nameOf(req) + " will be marked as an active subscriber."
+      : nameOf(req) + " will lose active subscriber status.",
+    confirmText: status ? "Activate" : "Deactivate",
+    variant: status ? "primary" : "danger",
+    icon: status ? "bi-person-check-fill" : "bi-person-x-fill",
+  });
+  if (!ok) return;
+  // TODO(api): call the backend activation endpoint here before updating the store.
+  setSubscription(paymentId, status);
+  toast.success(
+    nameOf(req) + (status ? " is now active." : " was deactivated.")
+  );
+};
+
+const resetDemo = async () => {
+  if (!guardWrite("Resetting demo requests")) return;
+  const ok = await confirmDialog({
+    title: "Reset demo requests?",
+    message: "Sample requests return to their original state.",
+    confirmText: "Reset",
+    variant: "primary",
+  });
+  if (!ok) return;
+  resetActivationDemo();
+  toast.success("Demo requests restored.");
 };
 
 // Helper to format date
@@ -259,6 +352,48 @@ const formatDate = (dateString) => {
 .table td {
   border-bottom: 1px solid rgba(255, 255, 255, 0.05);
   vertical-align: middle;
+}
+
+.filter-tabs {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.filter-tabs button {
+  border: 0;
+  background: transparent;
+  color: #c0c0c0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.3rem 0.8rem;
+  border-radius: 9px;
+}
+.filter-tabs button.active {
+  background: linear-gradient(90deg, #ff4b2b, #ff416c);
+  color: #fff;
+}
+.search-box {
+  width: 200px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: #fff;
+  border-radius: 10px;
+}
+.search-box:focus {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  border-color: #ff416c;
+  box-shadow: none;
+}
+.receipt-modal {
+  max-width: 420px;
+  padding: 1.25rem;
+}
+.receipt-img {
+  width: 100%;
+  background: #15151a;
 }
 
 /* Smooth transition for buttons */

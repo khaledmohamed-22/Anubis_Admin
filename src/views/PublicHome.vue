@@ -8,7 +8,7 @@
         </a>
         <button class="btn btn-gradient" @click="goToLogin">
           <i class="bi bi-box-arrow-in-right me-2"></i>
-          Admin Login
+          {{ auth.isAuthenticated ? "Go to Dashboard" : "Admin Login" }}
         </button>
       </div>
     </nav>
@@ -21,11 +21,16 @@
           legacy. We are not just a gym; we are a community dedicated to
           building the best version of you.
         </p>
-        <button class="btn btn-gradient btn-lg anim-fade-up-3">Join Now</button>
+        <button
+          class="btn btn-gradient btn-lg anim-fade-up-3"
+          @click="scrollToFeatures"
+        >
+          Discover Anubis
+        </button>
       </div>
     </header>
 
-    <section class="features-section py-5">
+    <section id="features" class="features-section py-5">
       <div class="container">
         <h2 class="text-center gradient-text fw-bold mb-5 anim-fade-in">
           WHY CHOOSE ANUBIS?
@@ -79,11 +84,16 @@
 
 <script setup>
 import { useRouter } from "vue-router";
+import { auth } from "../stores/auth";
 
 const router = useRouter();
 
 const goToLogin = () => {
-  router.push("/login");
+  router.push(auth.isAuthenticated ? "/home" : "/login");
+};
+
+const scrollToFeatures = () => {
+  document.getElementById("features")?.scrollIntoView({ behavior: "smooth" });
 };
 </script>
 

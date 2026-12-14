@@ -8,25 +8,35 @@
 
     <div class="card glass-card border-0 shadow-lg p-4 rounded-4 mb-5">
       <h4 class="fw-semibold mb-4 text-light">Create New Alert</h4>
-      <form @submit.prevent="addAlert">
+      <form novalidate @submit.prevent="addAlert">
         <div class="row g-3">
           <div class="col-md-4">
             <label class="form-label text-light">Alert Title</label>
             <input
               v-model="newAlert.title"
               class="form-control custom-input"
+              :class="{ 'is-invalid': errors.title }"
               placeholder="e.g., Maintenance Notice"
+              maxlength="80"
               required
             />
+            <div v-if="errors.title" class="invalid-feedback d-block">
+              {{ errors.title }}
+            </div>
           </div>
           <div class="col-md-5">
             <label class="form-label text-light">Message</label>
             <input
               v-model="newAlert.message"
               class="form-control custom-input"
+              :class="{ 'is-invalid': errors.message }"
               placeholder="Enter short message..."
+              maxlength="240"
               required
             />
+            <div v-if="errors.message" class="invalid-feedback d-block">
+              {{ errors.message }}
+            </div>
           </div>
           <div class="col-md-3">
             <label class="form-label text-light">Alert Type</label>
@@ -38,7 +48,11 @@
           </div>
         </div>
         <div class="text-center mt-4">
-          <button type="submit" class="btn btn-gradient px-5 py-2 fw-semibold">
+          <button
+            v-guest-lock="'Sending alerts'"
+            type="submit"
+            class="btn btn-gradient px-5 py-2 fw-semibold"
+          >
             <i class="bi bi-send-fill me-2"></i> Send Alert
           </button>
         </div>
@@ -46,11 +60,29 @@
     </div>
 
     <div class="card glass-card border-0 shadow-lg p-4 rounded-4">
-      <h4 class="fw-semibold mb-4 text-light">Sent Alerts</h4>
-
-      <div v-if="alerts.length === 0" class="text-center text-muted py-4">
-        No alerts have been sent yet.
+      <div
+        class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2"
+      >
+        <h4 class="fw-semibold m-0 text-light">
+          Sent Alerts <span class="agms-chip ms-2">{{ alerts.length }}</span>
+        </h4>
+        <button
+          v-if="alerts.length"
+          v-guest-lock="'Clearing alerts'"
+          type="button"
+          class="btn btn-outline-danger btn-sm"
+          @click="clearAll"
+        >
+          <i class="bi bi-trash3"></i> Clear all
+        </button>
       </div>
+
+      <EmptyState
+        v-if="alerts.length === 0"
+        icon="bi-bell-slash"
+        title="No alerts sent yet"
+        message="Alerts you create above will be listed here."
+      />
 
       <div v-else class="table-responsive">
         <table class="table align-middle table-hover text-center text-white">
@@ -78,8 +110,9 @@
               <td>{{ new Date(alert.id).toLocaleString() }}</td>
               <td>
                 <button
+                  v-guest-lock="'Deleting alerts'"
                   class="btn btn-outline-danger btn-sm"
-                  @click="deleteAlert(alert.id)"
+                  @click="removeAlert(alert.id)"
                 >
                   <i class="bi bi-trash"></i> Delete
                 </button>
@@ -93,45 +126,65 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from "vue";
+import { ref, computed } from "vue";
+import EmptyState from "../components/ui/EmptyState.vue";
+import {
+  alertsState,
+  addAlert as storeAdd,
+  deleteAlert,
+  clearAlerts,
+} from "../stores/alerts";
+import { guardWrite } from "../composables/useGuest";
+import { confirmDialog } from "../stores/confirm";
+import { toast } from "../stores/toast";
 
-const alerts = ref([]);
+// Alerts live in a shared store (same localStorage key as before) so the
+// dashboard and top bar can show them too.
+const alerts = computed(() => alertsState.items);
 const newAlert = ref({
   title: "",
   message: "",
   type: "info",
 });
-
-// Load alerts from localStorage when component is mounted
-onMounted(() => {
-  const stored = localStorage.getItem("adminAlerts");
-  if (stored) alerts.value = JSON.parse(stored);
-});
-
-// Save alerts to localStorage
-const saveAlerts = () => {
-  localStorage.setItem("adminAlerts", JSON.stringify(alerts.value));
-};
+const errors = ref({});
 
 // Add a new alert
 const addAlert = () => {
-  const alertToAdd = {
-    id: Date.now(),
-    ...newAlert.value,
-  };
-  alerts.value.unshift(alertToAdd); // Add to the top of the list
-  saveAlerts();
+  if (!guardWrite("Sending alerts")) return;
+  const e = {};
+  if (!newAlert.value.title.trim()) e.title = "Enter a title.";
+  if (!newAlert.value.message.trim()) e.message = "Enter a message.";
+  errors.value = e;
+  if (Object.keys(e).length) return;
 
-  // Reset form
+  storeAdd(newAlert.value);
+  toast.success("Alert sent.");
   newAlert.value = { title: "", message: "", type: "info" };
 };
 
 // Delete an alert
-const deleteAlert = (id) => {
-  if (confirm("Are you sure you want to delete this alert?")) {
-    alerts.value = alerts.value.filter((alert) => alert.id !== id);
-    saveAlerts();
-  }
+const removeAlert = async (id) => {
+  if (!guardWrite("Deleting alerts")) return;
+  const ok = await confirmDialog({
+    title: "Delete this alert?",
+    message: "This alert will be removed from the list.",
+    confirmText: "Delete",
+  });
+  if (!ok) return;
+  deleteAlert(id);
+  toast.success("Alert deleted.");
+};
+
+const clearAll = async () => {
+  if (!guardWrite("Clearing alerts")) return;
+  const ok = await confirmDialog({
+    title: "Clear all alerts?",
+    message: "Every sent alert will be removed.",
+    confirmText: "Clear all",
+  });
+  if (!ok) return;
+  clearAlerts();
+  toast.success("All alerts cleared.");
 };
 
 // Helper function to get badge class based on alert type

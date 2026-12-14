@@ -16,6 +16,13 @@
     <div v-else-if="error" class="text-center py-5 text-danger">
       <i class="bi bi-exclamation-triangle-fill fs-1"></i>
       <p class="mt-3 fs-5">Error loading data: {{ error }}</p>
+      <button
+        type="button"
+        class="btn btn-outline-light btn-sm"
+        @click="fetchTrainees"
+      >
+        <i class="bi bi-arrow-clockwise"></i> Retry
+      </button>
     </div>
 
     <div v-else-if="trainees.length === 0" class="text-center py-5 text-muted">
@@ -30,7 +37,12 @@
           type="text"
           class="form-control search-input shadow-sm"
           placeholder=" Search by trainee name..."
+          aria-label="Search trainees"
         />
+        <small class="text-white-50 mt-2">
+          Showing {{ filteredTrainees.length }} of
+          {{ trainees.length }} trainees
+        </small>
       </div>
 
       <transition-group
@@ -47,11 +59,9 @@
           <div class="card trainee-card h-100 shadow-lg p-3">
             <div class="d-flex align-items-center mb-3">
               <img
-                :src="
-                  trainee.profile_Image ||
-                  'https://via.placeholder.com/100/1e2b34/ffffff?text=User'
-                "
+                :src="trainee.profile_Image || avatarFor(fullName(trainee))"
                 alt="Profile Image"
+                @error="(e) => (e.target.src = avatarFor(fullName(trainee)))"
                 class="rounded-circle profile-img me-3"
               />
               <div>
@@ -86,8 +96,12 @@
               </ul>
             </div>
             <div class="card-footer bg-transparent border-0 pt-3 text-end">
-              <button class="btn btn-sm btn-outline-light edit-btn me-2">
-                <i class="bi bi-pencil"></i> Edit Profile
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-light edit-btn me-2"
+                @click="selected = trainee"
+              >
+                <i class="bi bi-eye"></i> View Details
               </button>
             </div>
           </div>
@@ -99,11 +113,67 @@
         <p class="mt-3 fs-5">No trainees found matching your search.</p>
       </div>
     </div>
+
+    <DetailModal
+      :open="!!selected"
+      :title="selected ? fullName(selected) : ''"
+      :subtitle="
+        selected
+          ? [selected.gender, selected.age ? 'Age ' + selected.age : '']
+              .filter(Boolean)
+              .join(' · ')
+          : ''
+      "
+      :image="selected?.profile_Image || ''"
+      :badges="detailBadges"
+      :rows="detailRows"
+      @close="selected = null"
+    />
   </div>
 </template>
 
 <script setup>
 import { ref, onMounted, computed } from "vue"; // Import computed
+import DetailModal from "../components/ui/DetailModal.vue";
+import { avatarFor } from "../utils/avatar";
+
+const selected = ref(null);
+const fullName = (t) =>
+  [t?.name?.first_name, t?.name?.last_name].filter(Boolean).join(" ") ||
+  "Trainee";
+const detailBadges = computed(() =>
+  selected.value
+    ? [
+        selected.value.SubscriptionPlan
+          ? {
+              label: selected.value.SubscriptionPlan.name,
+              icon: "bi-lightning-charge-fill",
+              tone: "success",
+            }
+          : { label: "No plan", icon: "bi-slash-circle", tone: "danger" },
+      ]
+    : []
+);
+const detailRows = computed(() => {
+  const t = selected.value;
+  if (!t) return [];
+  return [
+    {
+      label: "Effort level",
+      value: t.effort_level ?? "N/A",
+      icon: "bi-star-fill",
+    },
+    {
+      label: "Attendance",
+      value: (t.gone_Days || 0) + " days",
+      icon: "bi-calendar-check",
+    },
+    { label: "Gender", value: t.gender || "N/A", icon: "bi-person" },
+    { label: "Age", value: t.age ?? "N/A", icon: "bi-cake" },
+    { label: "Email", value: t.email || "N/A", icon: "bi-envelope" },
+    { label: "Phone", value: t.phone || "N/A", icon: "bi-telephone" },
+  ];
+});
 
 const API_URL =
   "https://anubis-traineeprofile-services.onrender.com/api/v2/trainee_profile/";
@@ -137,9 +207,9 @@ const filteredTrainees = computed(() => {
     return trainees.value;
   }
   return trainees.value.filter((trainee) => {
-    const fullName =
-      `${trainee.name.first_name} ${trainee.name.last_name}`.toLowerCase();
-    return fullName.includes(searchQuery.value.toLowerCase());
+    return fullName(trainee)
+      .toLowerCase()
+      .includes(searchQuery.value.trim().toLowerCase());
   });
 });
 

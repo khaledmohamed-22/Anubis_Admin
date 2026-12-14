@@ -1,0 +1,402 @@
+@import url("https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;900&display=swap");
+
+/* ==========================================================================
+   AGMS — Premium Dark theme tokens & shared utilities
+   Brand: black / charcoal surfaces, #ff416c → #ff4b2b gradient accents,
+   glassmorphism cards, Bootstrap Icons.
+   Pages keep their own scoped styles; this file supplies the shared base so
+   every view lands on the same visual language.
+   ========================================================================== */
+
+:root {
+  --agms-bg-0: #000000;
+  --agms-bg-1: #111111;
+  --agms-bg-2: #2c3e50;
+  --agms-bg-gradient: linear-gradient(135deg, #000000, #2c3e50, #111);
+  --agms-sidebar-bg: #141416;
+
+  --agms-surface: rgba(255, 255, 255, 0.05);
+  --agms-surface-2: rgba(255, 255, 255, 0.08);
+  --agms-surface-hover: rgba(255, 255, 255, 0.1);
+  --agms-border: rgba(255, 255, 255, 0.1);
+  --agms-border-strong: rgba(255, 255, 255, 0.2);
+
+  --agms-text: #f4f4f5;
+  --agms-text-dim: #c0c0c0;
+  --agms-text-muted: #9aa3ad;
+
+  --agms-accent-1: #ff416c;
+  --agms-accent-2: #ff4b2b;
+  --agms-accent-rgb: 255, 65, 108;
+  --agms-gradient: linear-gradient(90deg, #ff4b2b, #ff416c);
+  --agms-gradient-diag: linear-gradient(135deg, #ff4b2b, #ff416c);
+  --agms-glow: 0 0 30px rgba(255, 65, 108, 0.3);
+
+  --agms-success: #2ecc71;
+  --agms-warning: #ffb020;
+  --agms-info: #38bdf8;
+  --agms-danger: #ff4d5e;
+
+  --agms-radius-sm: 10px;
+  --agms-radius: 14px;
+  --agms-radius-lg: 20px;
+  --agms-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+  --agms-ease: cubic-bezier(0.25, 0.8, 0.25, 1);
+  --agms-sidebar-w: 280px;
+  --agms-header-h: 64px;
+}
+
+html[data-contrast="high"] {
+  --agms-text-dim: #e4e4e7;
+  --agms-text-muted: #cbd0d6;
+  --agms-border: rgba(255, 255, 255, 0.22);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: var(--agms-bg-gradient);
+  background-attachment: fixed;
+  color: var(--agms-text);
+  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+::selection {
+  background: rgba(var(--agms-accent-rgb), 0.55);
+  color: #fff;
+}
+
+/* Readable muted text on dark surfaces (Bootstrap's default is too dim). */
+.text-muted {
+  color: var(--agms-text-muted) !important;
+}
+.text-white-50 {
+  color: rgba(255, 255, 255, 0.62) !important;
+}
+
+/* Scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #444 transparent;
+}
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background: #444;
+  border-radius: 10px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #666;
+}
+
+/* Keyboard focus ring that matches the brand */
+:focus-visible {
+  outline: 2px solid var(--agms-accent-1);
+  outline-offset: 2px;
+}
+
+/* --------------------------------------------------------------------------
+   Reusable building blocks (use these classes in new views)
+   -------------------------------------------------------------------------- */
+.gradient-text,
+.agms-gradient-text {
+  background: var(--agms-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.agms-panel {
+  background: var(--agms-surface);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--agms-border);
+  border-radius: var(--agms-radius-lg);
+  box-shadow: var(--agms-shadow);
+  color: var(--agms-text);
+  transition: border-color 0.3s var(--agms-ease), box-shadow 0.3s var(--agms-ease),
+    transform 0.3s var(--agms-ease);
+}
+.agms-panel.is-hoverable:hover {
+  transform: translateY(-4px);
+  border-color: rgba(var(--agms-accent-rgb), 0.55);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4), var(--agms-glow);
+}
+
+.agms-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 0;
+  border-radius: 12px;
+  padding: 0.6rem 1.25rem;
+  font-weight: 600;
+  color: #fff;
+  background: linear-gradient(90deg, #ff4b2b, #ff416c, #ff4b2b);
+  background-size: 200% auto;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+  cursor: pointer;
+  text-decoration: none;
+  transition: all 0.4s var(--agms-ease);
+}
+.agms-btn:hover:not(:disabled) {
+  background-position: right center;
+  transform: translateY(-3px);
+  box-shadow: 0 10px 20px rgba(var(--agms-accent-rgb), 0.4);
+  color: #fff;
+}
+.agms-btn:active:not(:disabled) {
+  transform: translateY(-1px) scale(0.98);
+}
+.agms-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.agms-btn-ghost {
+  background: var(--agms-surface);
+  border: 1px solid var(--agms-border-strong);
+  box-shadow: none;
+}
+.agms-btn-ghost:hover:not(:disabled) {
+  background: var(--agms-gradient);
+  border-color: transparent;
+}
+.agms-btn-sm {
+  padding: 0.35rem 0.85rem;
+  font-size: 0.85rem;
+  border-radius: 10px;
+}
+
+.agms-input {
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid var(--agms-border);
+  padding: 0.7rem 0.9rem;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  transition: all 0.25s ease;
+}
+.agms-input::placeholder {
+  color: #aab0b8;
+}
+.agms-input:focus {
+  outline: none;
+  background: rgba(255, 255, 255, 0.14);
+  border-color: var(--agms-accent-1);
+  box-shadow: 0 0 0 3px rgba(var(--agms-accent-rgb), 0.28);
+  color: #fff;
+}
+.agms-input.is-invalid {
+  border-color: var(--agms-danger);
+}
+.agms-input option {
+  background: #1a1a1a;
+  color: #fff;
+}
+.agms-label {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--agms-text-dim);
+  margin-bottom: 0.4rem;
+}
+.agms-error {
+  color: #ff8a95;
+  font-size: 0.82rem;
+  margin-top: 0.35rem;
+}
+.agms-hint {
+  color: var(--agms-text-muted);
+  font-size: 0.82rem;
+  margin-top: 0.35rem;
+}
+
+.agms-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: var(--agms-surface-2);
+  border: 1px solid var(--agms-border);
+  color: var(--agms-text-dim);
+}
+.agms-chip.is-success {
+  color: #6ee7a0;
+  background: rgba(46, 204, 113, 0.12);
+  border-color: rgba(46, 204, 113, 0.3);
+}
+.agms-chip.is-warning {
+  color: #ffd27a;
+  background: rgba(255, 176, 32, 0.12);
+  border-color: rgba(255, 176, 32, 0.3);
+}
+.agms-chip.is-danger {
+  color: #ff9aa5;
+  background: rgba(255, 77, 94, 0.12);
+  border-color: rgba(255, 77, 94, 0.3);
+}
+.agms-chip.is-info {
+  color: #7dd3fc;
+  background: rgba(56, 189, 248, 0.12);
+  border-color: rgba(56, 189, 248, 0.3);
+}
+
+/* --------------------------------------------------------------------------
+   Guest Demo Mode lock (applied by the v-guest-lock directive)
+   -------------------------------------------------------------------------- */
+.guest-locked {
+  opacity: 0.55;
+  cursor: not-allowed !important;
+  filter: saturate(0.6);
+}
+.guest-locked:hover {
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+/* --------------------------------------------------------------------------
+   Page transitions & shared keyframes
+   -------------------------------------------------------------------------- */
+.page-enter-active,
+.page-leave-active {
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+.page-enter-from {
+  opacity: 0;
+  transform: translateY(12px);
+}
+.page-leave-to {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+
+@keyframes agms-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes agms-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+@keyframes agms-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.agms-fade-up {
+  animation: agms-fade-up 0.5s var(--agms-ease) both;
+}
+.agms-spin {
+  animation: agms-spin 0.9s linear infinite;
+}
+
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+/* Shared modal / dialog look & motion (used by dialogs across the app) */
+.agms-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(4px);
+  overflow-y: auto;
+}
+.agms-modal {
+  width: 100%;
+  max-width: 520px;
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  background: linear-gradient(160deg, #1b1b20, #121214);
+  border: 1px solid var(--agms-border-strong);
+  border-radius: var(--agms-radius-lg);
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.6), 0 0 40px rgba(var(--agms-accent-rgb), 0.12);
+  color: var(--agms-text);
+}
+.modal-fx-enter-active,
+.modal-fx-leave-active {
+  transition: opacity 0.22s ease;
+}
+.modal-fx-enter-active .agms-modal,
+.modal-fx-leave-active .agms-modal {
+  transition: transform 0.25s var(--agms-ease), opacity 0.22s ease;
+}
+.modal-fx-enter-from,
+.modal-fx-leave-to {
+  opacity: 0;
+}
+.modal-fx-enter-from .agms-modal,
+.modal-fx-leave-to .agms-modal {
+  transform: translateY(24px) scale(0.96);
+  opacity: 0;
+}
+
+/* --------------------------------------------------------------------------
+   Preferences from Settings → Appearance
+   -------------------------------------------------------------------------- */
+html[data-motion="off"] *,
+html[data-motion="off"] *::before,
+html[data-motion="off"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-delay: 0ms !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+html[data-glass="off"] * {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html[data-glass="off"] .agms-panel {
+  background: #1a1a1f;
+}
+html[data-density="compact"] .main-content .py-5 {
+  padding-top: 1.5rem !important;
+  padding-bottom: 1.5rem !important;
+}
+html[data-density="compact"] .agms-panel-body {
+  padding: 0.9rem !important;
+}

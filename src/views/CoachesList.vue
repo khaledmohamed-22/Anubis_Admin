@@ -1,7 +1,20 @@
 <template>
   <div class="coaches-container py-5">
     <h2 class="page-title fw-bold display-6">💪 All Coach Profiles</h2>
-    <p class="text-muted mb-5">Review and verify coach profiles.</p>
+    <p class="text-muted mb-3">Review and verify coach profiles.</p>
+    <div v-if="!isLoading && !error && coaches.length" class="mb-4 coach-tools">
+      <input
+        v-model="searchQuery"
+        type="search"
+        class="form-control coach-search"
+        placeholder="Search by coach name..."
+        aria-label="Search coaches"
+      />
+      <small class="text-white-50"
+        >Showing {{ filteredCoaches.length }} of
+        {{ coaches.length }} coaches</small
+      >
+    </div>
 
     <div v-if="isLoading" class="text-center py-5 text-light">
       <div class="spinner-border text-danger" role="status">
@@ -13,6 +26,13 @@
     <div v-else-if="error" class="text-center py-5 text-danger">
       <i class="bi bi-exclamation-triangle-fill fs-1"></i>
       <p class="mt-3">Error loading data: {{ error }}</p>
+      <button
+        type="button"
+        class="btn btn-outline-light btn-sm"
+        @click="fetchCoaches"
+      >
+        <i class="bi bi-arrow-clockwise"></i> Retry
+      </button>
     </div>
 
     <div v-else-if="coaches.length === 0" class="text-center py-5 text-muted">
@@ -20,20 +40,26 @@
       <p class="mt-3">No coach profiles found.</p>
     </div>
 
+    <div
+      v-else-if="filteredCoaches.length === 0"
+      class="text-center py-5 text-muted"
+    >
+      <i class="bi bi-search fs-1"></i>
+      <p class="mt-3">No coaches match your search.</p>
+    </div>
+
     <div v-else class="row g-4 justify-content-center">
       <div
-        v-for="coach in coaches"
+        v-for="coach in filteredCoaches"
         :key="coach._id"
         class="col-md-6 col-lg-4 d-flex"
       >
         <div class="card coach-card h-100 shadow-lg p-3">
           <div class="d-flex align-items-center mb-3">
             <img
-              :src="
-                coach.profile_Image ||
-                'https://via.placeholder.com/100/1e2b34/ffffff?text=Coach'
-              "
+              :src="coach.profile_Image || avatarFor(fullName(coach))"
               alt="Profile Image"
+              @error="(e) => (e.target.src = avatarFor(fullName(coach)))"
               class="rounded-circle profile-img me-3"
             />
             <div>
@@ -75,12 +101,17 @@
           </div>
 
           <div class="card-footer bg-transparent border-0 pt-3 text-end">
-            <button class="btn btn-sm btn-outline-light me-2">
-              <i class="bi bi-pencil"></i> Edit Profile
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-light me-2"
+              @click="selected = coach"
+            >
+              <i class="bi bi-eye"></i> View Details
             </button>
 
             <button
               v-if="!coach.is_verified"
+              v-guest-lock="'Verifying coaches'"
               class="btn btn-sm btn-outline-success me-2"
               @click="verifyCoach(coach)"
               :disabled="isVerifying === coach._id"
@@ -101,10 +132,79 @@
         </div>
       </div>
     </div>
+
+    <DetailModal
+      :open="!!selected"
+      :title="selected ? fullName(selected) : ''"
+      :subtitle="
+        selected
+          ? [selected.gender, selected.age ? 'Age ' + selected.age : '']
+              .filter(Boolean)
+              .join(' · ')
+          : ''
+      "
+      :image="selected?.profile_Image || ''"
+      :badges="
+        selected
+          ? [
+              selected.is_verified
+                ? {
+                    label: 'Verified',
+                    icon: 'bi-patch-check-fill',
+                    tone: 'success',
+                  }
+                : {
+                    label: 'Not verified',
+                    icon: 'bi-patch-exclamation-fill',
+                    tone: 'danger',
+                  },
+            ]
+          : []
+      "
+      :rows="detailRows"
+      @close="selected = null"
+    />
   </div>
 </template>
 <script setup>
-import { ref, onMounted } from "vue";
+import { ref, computed, onMounted } from "vue";
+import DetailModal from "../components/ui/DetailModal.vue";
+import { avatarFor } from "../utils/avatar";
+import { guardWrite } from "../composables/useGuest";
+import { confirmDialog } from "../stores/confirm";
+import { toast } from "../stores/toast";
+
+const searchQuery = ref("");
+const selected = ref(null);
+const fullName = (c) =>
+  [c?.name?.first_name, c?.name?.last_name].filter(Boolean).join(" ") ||
+  "Coach";
+const filteredCoaches = computed(() => {
+  const q = searchQuery.value.trim().toLowerCase();
+  return q
+    ? coaches.value.filter((c) => fullName(c).toLowerCase().includes(q))
+    : coaches.value;
+});
+const detailRows = computed(() => {
+  const c = selected.value;
+  if (!c) return [];
+  return [
+    {
+      label: "Specialty",
+      value: c.specialization || "N/A",
+      icon: "bi-star-fill",
+    },
+    {
+      label: "Experience",
+      value: (c.experience_years || 0) + " years",
+      icon: "bi-calendar-check",
+    },
+    { label: "Gender", value: c.gender || "N/A", icon: "bi-person" },
+    { label: "Age", value: c.age ?? "N/A", icon: "bi-cake" },
+    { label: "Email", value: c.email || "N/A", icon: "bi-envelope" },
+    { label: "Phone", value: c.phone || "N/A", icon: "bi-telephone" },
+  ];
+});
 
 const GET_API_URL = "https://anubis-gym-2.onrender.com/api/v3/trainer_profile/";
 const VERIFY_API_URL =
@@ -138,6 +238,14 @@ const fetchCoaches = async () => {
 
 // --- Verify a coach (PUT) ---
 const verifyCoach = async (coachToVerify) => {
+  if (!guardWrite("Verifying coaches")) return;
+  const ok = await confirmDialog({
+    title: "Verify this coach?",
+    message: fullName(coachToVerify) + " will be marked as verified.",
+    confirmText: "Verify",
+    variant: "primary",
+  });
+  if (!ok) return;
   isVerifying.value = coachToVerify._id;
   try {
     const response = await fetch(VERIFY_API_URL + coachToVerify._id, {
@@ -157,9 +265,10 @@ const verifyCoach = async (coachToVerify) => {
       // ✅ THE FIX IS HERE
       coaches.value[index].is_verified = true;
     }
+    toast.success(fullName(coachToVerify) + " is now verified.");
   } catch (err) {
     console.error("Verification Error:", err);
-    alert(`Error verifying coach: ${err.message}`);
+    toast.error(`Error verifying coach: ${err.message}`);
   } finally {
     isVerifying.value = null;
   }
@@ -170,6 +279,25 @@ onMounted(() => {
 });
 </script>
 <style scoped>
+.coach-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+.coach-search {
+  max-width: 320px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: #fff;
+  border-radius: 10px;
+}
+.coach-search:focus {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  border-color: #ff416c;
+  box-shadow: none;
+}
 /* These styles are identical to TraineesList.vue */
 .coaches-container {
   min-height: 100vh;

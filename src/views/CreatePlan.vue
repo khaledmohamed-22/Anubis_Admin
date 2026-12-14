@@ -14,7 +14,7 @@
           Plan
         </h4>
 
-        <form @submit.prevent="savePlan">
+        <form novalidate @submit.prevent="savePlan">
           <div class="row g-4 mb-3">
             <div class="col-md-12">
               <label
@@ -43,8 +43,9 @@
                 >Price (EGP)</label
               >
               <input
-                v-model="currentPlan.price"
+                v-model.number="currentPlan.price"
                 type="number"
+                min="1"
                 class="form-control glass-input"
                 placeholder="e.g., 299"
                 required
@@ -152,6 +153,7 @@
 
           <div class="text-center">
             <button
+              v-guest-lock="'Creating plans'"
               type="submit"
               class="btn btn-gradient btn-lg px-5"
               :disabled="isSaving"
@@ -218,12 +220,14 @@
 
                 <div class="d-flex justify-content-center gap-3 mt-auto">
                   <button
+                    v-guest-lock="'Editing plans'"
                     @click="editPlan(plan._id)"
                     class="btn btn-glass-edit rounded-pill px-4 fw-semibold"
                   >
                     <i class="bi bi-pencil-square me-1"></i> Edit
                   </button>
                   <button
+                    v-guest-lock="'Deleting plans'"
                     @click="deletePlan(plan._id)"
                     class="btn btn-glass-delete rounded-pill px-4 fw-semibold"
                     style="color: white"
@@ -242,6 +246,9 @@
 
 <script>
 import axios from "axios";
+import { guardWrite } from "../composables/useGuest";
+import { confirmDialog } from "../stores/confirm";
+import { toast } from "../stores/toast";
 
 const API_URL =
   "https://anubis-subscriptionplan.onrender.com/api/v2/subscription_plans/";
@@ -281,6 +288,7 @@ export default {
         this.plans = response.data.data || response.data;
       } catch (error) {
         console.error("Error loading plans:", error);
+        toast.error("Could not load existing plans.");
       } finally {
         this.isLoading = false;
       }
@@ -296,6 +304,20 @@ export default {
       this.currentPlan.features.splice(index, 1);
     },
     async savePlan() {
+      if (!guardWrite("Creating plans")) return;
+      const cp = this.currentPlan;
+      if (!String(cp.name || "").trim()) {
+        toast.error("Plan name is required.");
+        return;
+      }
+      if (!(Number(cp.price) > 0)) {
+        toast.error("Enter a price greater than zero.");
+        return;
+      }
+      if (!(Number(cp.duration_days) >= 1)) {
+        toast.error("Duration must be at least 1 day.");
+        return;
+      }
       this.isSaving = true;
       try {
         const payload = { ...this.currentPlan };
@@ -303,28 +325,35 @@ export default {
 
         await axios.post(API_URL, payload);
 
-        alert("✅ Plan saved successfully!");
+        toast.success("Plan created.");
         this.resetForm();
         this.loadPlans();
       } catch (error) {
         console.error("Error saving plan:", error);
-        alert("Failed to save plan.");
+        toast.error("Failed to save plan.");
       } finally {
         this.isSaving = false;
       }
     },
     async deletePlan(id) {
-      if (confirm("Are you sure you want to delete this plan?")) {
-        try {
-          await axios.delete(API_URL + id);
-          this.plans = this.plans.filter((p) => p._id !== id);
-        } catch (error) {
-          console.error("Error deleting plan:", error);
-          alert("Failed to delete plan.");
-        }
+      if (!guardWrite("Deleting plans")) return;
+      const ok = await confirmDialog({
+        title: "Delete this plan?",
+        message: "The plan will be permanently removed.",
+        confirmText: "Delete plan",
+      });
+      if (!ok) return;
+      try {
+        await axios.delete(API_URL + id);
+        this.plans = this.plans.filter((p) => p._id !== id);
+        toast.success("Plan deleted.");
+      } catch (error) {
+        console.error("Error deleting plan:", error);
+        toast.error("Failed to delete plan.");
       }
     },
     editPlan(planId) {
+      if (!guardWrite("Editing plans")) return;
       this.$router.push({ name: "EditPlanPage", params: { planId } });
     },
     resetForm() {

@@ -41,16 +41,21 @@
         <i class="bi bi-pencil-square me-2"></i>
         {{ isEditing ? "Update Equipment" : "Add New Equipment" }}
       </h4>
-      <form @submit.prevent="saveItem">
+      <form novalidate @submit.prevent="saveItem">
         <div class="row g-3">
           <div class="col-md-6">
             <label class="form-label text-light">Equipment Name</label>
             <input
               v-model="newItem.name"
               class="form-control custom-input"
+              :class="{ 'is-invalid': errors.name }"
               placeholder="e.g., Treadmill XM-500"
+              maxlength="80"
               required
             />
+            <div v-if="errors.name" class="invalid-feedback d-block">
+              {{ errors.name }}
+            </div>
           </div>
           <div class="col-md-3">
             <label class="form-label text-light">Category</label>
@@ -72,9 +77,13 @@
               type="number"
               min="0"
               class="form-control custom-input"
+              :class="{ 'is-invalid': errors.quantity }"
               placeholder="e.g., 5"
               required
             />
+            <div v-if="errors.quantity" class="invalid-feedback d-block">
+              {{ errors.quantity }}
+            </div>
           </div>
           <div class="col-md-12">
             <label class="form-label text-light">Condition</label>
@@ -102,7 +111,11 @@
           </div>
         </div>
         <div class="text-center mt-4 d-flex gap-3">
-          <button type="submit" class="btn btn-gradient px-5 py-2 fw-semibold">
+          <button
+            v-guest-lock="isEditing ? 'Updating equipment' : 'Adding equipment'"
+            type="submit"
+            class="btn btn-gradient px-5 py-2 fw-semibold"
+          >
             <i
               class="bi me-2"
               :class="
@@ -138,12 +151,16 @@
         />
       </div>
 
-      <div
+      <EmptyState
         v-if="filteredInventory.length === 0"
-        class="text-center text-muted py-4"
-      >
-        No equipment found. Add one above!
-      </div>
+        :icon="searchQuery ? 'bi-search' : 'bi-boxes'"
+        :title="searchQuery ? 'No matching equipment' : 'No equipment yet'"
+        :message="
+          searchQuery
+            ? 'Try a different search term.'
+            : 'Add your first piece of equipment using the form above.'
+        "
+      />
 
       <div v-else class="table-responsive">
         <table class="table align-middle table-hover text-center text-white">
@@ -173,12 +190,14 @@
               <td>{{ formatDate(item.lastChecked) }}</td>
               <td>
                 <button
+                  v-guest-lock="'Editing equipment'"
                   class="btn btn-primary btn-sm me-2"
                   @click="editItem(item)"
                 >
                   <i class="bi bi-pencil-square"></i> Edit
                 </button>
                 <button
+                  v-guest-lock="'Deleting equipment'"
                   class="btn btn-danger btn-sm"
                   @click="deleteItem(item.id)"
                 >
@@ -195,12 +214,18 @@
 
 <script setup>
 import { ref, onMounted, computed } from "vue";
+import EmptyState from "../components/ui/EmptyState.vue";
+import { guardWrite } from "../composables/useGuest";
+import { confirmDialog } from "../stores/confirm";
+import { toast } from "../stores/toast";
 
 const STORAGE_KEY = "gymInventory";
 const inventory = ref([]);
 const searchQuery = ref("");
 const isEditing = ref(false);
 const conditions = ["New", "Good", "Fair", "Needs Repair"];
+
+const errors = ref({});
 
 const newItem = ref({
   id: null,
@@ -213,16 +238,37 @@ const newItem = ref({
 
 // --- Lifecycle & Storage ---
 onMounted(() => {
-  const stored = localStorage.getItem(STORAGE_KEY);
-  if (stored) inventory.value = JSON.parse(stored);
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (stored) inventory.value = JSON.parse(stored);
+  } catch (e) {
+    toast.error("Saved inventory could not be read.");
+  }
 });
 
 const saveToStorage = () => {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(inventory.value));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(inventory.value));
+  } catch (e) {
+    toast.error("Couldn't save to browser storage.");
+  }
 };
 
 // --- CRUD Operations ---
 const saveItem = () => {
+  if (!guardWrite(isEditing.value ? "Updating equipment" : "Adding equipment"))
+    return;
+  const e = {};
+  if (!String(newItem.value.name || "").trim())
+    e.name = "Enter the equipment name.";
+  const qty = Number(newItem.value.quantity);
+  if (!Number.isInteger(qty) || qty < 0)
+    e.quantity = "Quantity must be a whole number, 0 or more.";
+  errors.value = e;
+  if (Object.keys(e).length) return;
+  newItem.value.name = newItem.value.name.trim();
+  const wasEditing = isEditing.value;
+
   if (isEditing.value) {
     // Update existing item
     const index = inventory.value.findIndex((i) => i.id === newItem.value.id);
@@ -239,22 +285,31 @@ const saveItem = () => {
   }
   saveToStorage();
   resetForm();
+  toast.success(wasEditing ? "Equipment updated." : "Equipment added.");
 };
 
 const editItem = (item) => {
+  if (!guardWrite("Editing equipment")) return;
   isEditing.value = true;
   newItem.value = { ...item }; // Clone item to form
   window.scrollTo(0, 0); // Scroll to top to see the form
 };
 
-const deleteItem = (id) => {
-  if (confirm("Are you sure you want to delete this item?")) {
-    inventory.value = inventory.value.filter((item) => item.id !== id);
-    saveToStorage();
-  }
+const deleteItem = async (id) => {
+  if (!guardWrite("Deleting equipment")) return;
+  const ok = await confirmDialog({
+    title: "Delete this equipment?",
+    message: "The item will be permanently removed from the inventory.",
+    confirmText: "Delete",
+  });
+  if (!ok) return;
+  inventory.value = inventory.value.filter((item) => item.id !== id);
+  saveToStorage();
+  toast.success("Equipment deleted.");
 };
 
 const resetForm = () => {
+  errors.value = {};
   isEditing.value = false;
   newItem.value = {
     id: null,

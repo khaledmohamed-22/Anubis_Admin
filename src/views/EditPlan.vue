@@ -9,7 +9,7 @@
         Update your plan details and click save to confirm changes.
       </p>
 
-      <form @submit.prevent="updatePlan" class="form-area">
+      <form novalidate @submit.prevent="updatePlan" class="form-area">
         <div class="form-group">
           <label>Plan Name</label>
           <input
@@ -101,7 +101,12 @@
 
         <!-- Action Buttons -->
         <div class="buttons">
-          <button type="submit" class="btn save-btn" :disabled="isSaving">
+          <button
+            v-guest-lock="'Saving plan changes'"
+            type="submit"
+            class="btn save-btn"
+            :disabled="isSaving"
+          >
             <span
               v-if="isSaving"
               class="spinner-border spinner-border-sm me-2"
@@ -126,6 +131,8 @@
 
 <script>
 import axios from "axios";
+import { guardWrite } from "../composables/useGuest";
+import { toast } from "../stores/toast";
 
 // ✅ API Base URL
 const API_URL =
@@ -175,7 +182,7 @@ export default {
         this.features = [...(this.currentPlan.features || [])];
       } catch (error) {
         console.error("Error fetching plan:", error);
-        alert(
+        toast.error(
           "Failed to load plan details (Plan might not exist or server error)."
         );
         this.$router.push({ name: "showPlans" }); // Redirect on error
@@ -192,6 +199,23 @@ export default {
 
     // ✅ Update Plan via API
     async updatePlan() {
+      if (!guardWrite("Saving plan changes")) return;
+      const cp = this.currentPlan;
+      if (!String(cp.name || "").trim()) {
+        toast.error("Plan name is required.");
+        return;
+      }
+      if (!(Number(cp.price) > 0) || !(Number(cp.duration_days) > 0)) {
+        toast.error("Price and duration must be greater than zero.");
+        return;
+      }
+      const discount =
+        cp.discount_percent === "" ? 0 : Number(cp.discount_percent);
+      if (!(discount >= 0 && discount <= 100)) {
+        toast.error("Discount must be between 0 and 100%.");
+        return;
+      }
+      cp.discount_percent = discount;
       this.isSaving = true;
       try {
         // 1. Update General Plan Details (PUT)
@@ -223,11 +247,11 @@ export default {
           );
         }
 
-        alert("✅ Plan updated successfully!");
+        toast.success("Plan updated.");
         this.$router.push({ name: "showPlans" }); // Go back to list
       } catch (error) {
         console.error("Error updating plan:", error);
-        alert("Failed to update plan. Please try again.");
+        toast.error("Failed to update plan. Please try again.");
       } finally {
         this.isSaving = false;
       }
