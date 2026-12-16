@@ -7,7 +7,7 @@ const AUTH_PAGES = ["Login", "MemberLogin", "Register"];
 
 // Route guard. Direct URL access is checked here, not only in the sidebar.
 // This protects the UI; the backend must enforce the same rules on every call.
-export function checkAccess(to, session) {
+export function checkAccess(to, session, from) {
   const role = session ? session.role : "";
 
   if (to.meta.public) {
@@ -18,6 +18,11 @@ export function checkAccess(to, session) {
   }
 
   if (!session) {
+    // Back from a login page lands on a protected page the user left earlier:
+    // send them to the public website instead of looping back to login.
+    if (from && AUTH_PAGES.includes(from.name)) {
+      return { name: "PublicHome", replace: true };
+    }
     const memberOnly =
       Array.isArray(to.meta.roles) &&
       to.meta.roles.includes("member") &&

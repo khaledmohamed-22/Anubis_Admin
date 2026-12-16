@@ -24,7 +24,7 @@ export function useIdleLogout(router) {
       toast.info("You were signed out after a period of inactivity.", {
         title: "Session expired",
       });
-      router.push({ name: wasMember ? "MemberLogin" : "Login" });
+      router.replace({ name: wasMember ? "MemberLogin" : "Login" });
     }
   };
 

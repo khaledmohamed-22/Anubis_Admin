@@ -290,7 +290,7 @@ async function onLogout() {
   if (!ok) return;
   const wasMember = auth.inMemberPortal;
   logout();
-  await router.push({ name: wasMember ? "MemberLogin" : "Login" });
+  await router.replace({ name: wasMember ? "MemberLogin" : "Login" });
   toast.success(guest ? "Guest session ended." : "You have been signed out.");
 }
 </script>

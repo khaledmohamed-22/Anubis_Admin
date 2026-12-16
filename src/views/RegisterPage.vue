@@ -1,406 +1,416 @@
 <template>
-  <AuthShell
-    wide
-    title="Join Anubis Gym"
-    subtitle="Create your member account in four short steps"
-  >
-    <!-- Stepper -->
-    <ol class="stepper" aria-label="Registration steps">
-      <li
-        v-for="(s, i) in steps"
-        :key="s.key"
-        :class="{ current: i === step, done: i < step }"
-        :aria-current="i === step ? 'step' : undefined"
-      >
-        <span class="s-dot"
-          ><i v-if="i < step" class="bi bi-check-lg"></i
-          ><template v-else>{{ i + 1 }}</template></span
+  <div class="member-page">
+    <BackButton />
+    <AuthShell
+      wide
+      title="Join Anubis Gym"
+      subtitle="Create your member account in four short steps"
+    >
+      <!-- Stepper -->
+      <ol class="stepper" aria-label="Registration steps">
+        <li
+          v-for="(s, i) in steps"
+          :key="s.key"
+          :class="{ current: i === step, done: i < step }"
+          :aria-current="i === step ? 'step' : undefined"
         >
-        <span class="s-label">{{ s.label }}</span>
-      </li>
-    </ol>
+          <span class="s-dot"
+            ><i v-if="i < step" class="bi bi-check-lg"></i
+            ><template v-else>{{ i + 1 }}</template></span
+          >
+          <span class="s-label">{{ s.label }}</span>
+        </li>
+      </ol>
 
-    <form class="auth-form" novalidate @submit.prevent="next">
-      <div v-if="submitError" class="auth-alert" role="alert">
-        <i class="bi bi-exclamation-circle-fill me-2"></i>{{ submitError }}
-      </div>
-
-      <transition name="fade" mode="out-in">
-        <!-- STEP 1: personal -->
-        <div v-if="step === 0" key="s0" class="row g-3">
-          <div class="col-12 col-md-6">
-            <label class="auth-label" for="fn">First name *</label>
-            <input
-              id="fn"
-              v-model.trim="form.firstName"
-              class="auth-input no-icon"
-              :class="{ 'is-invalid': errors.firstName }"
-              autocomplete="given-name"
-            />
-            <div v-if="errors.firstName" class="auth-error">
-              {{ errors.firstName }}
-            </div>
-          </div>
-          <div class="col-12 col-md-6">
-            <label class="auth-label" for="ln">Last name *</label>
-            <input
-              id="ln"
-              v-model.trim="form.lastName"
-              class="auth-input no-icon"
-              :class="{ 'is-invalid': errors.lastName }"
-              autocomplete="family-name"
-            />
-            <div v-if="errors.lastName" class="auth-error">
-              {{ errors.lastName }}
-            </div>
-          </div>
-          <div class="col-12 col-md-6">
-            <label class="auth-label" for="em">Email *</label>
-            <input
-              id="em"
-              v-model.trim="form.email"
-              type="email"
-              class="auth-input no-icon"
-              :class="{ 'is-invalid': errors.email }"
-              autocomplete="email"
-            />
-            <div v-if="errors.email" class="auth-error">{{ errors.email }}</div>
-          </div>
-          <div class="col-12 col-md-6">
-            <label class="auth-label" for="ph">Phone *</label>
-            <input
-              id="ph"
-              v-model.trim="form.phone"
-              type="tel"
-              class="auth-input no-icon"
-              :class="{ 'is-invalid': errors.phone }"
-              autocomplete="tel"
-              placeholder="+20 100 000 0000"
-            />
-            <div v-if="errors.phone" class="auth-error">{{ errors.phone }}</div>
-          </div>
-          <div class="col-12 col-md-6">
-            <label class="auth-label" for="dob">Date of birth *</label>
-            <input
-              id="dob"
-              v-model="form.dateOfBirth"
-              type="date"
-              :max="today"
-              class="auth-input no-icon"
-              :class="{ 'is-invalid': errors.dateOfBirth }"
-              autocomplete="bday"
-            />
-            <div v-if="errors.dateOfBirth" class="auth-error">
-              {{ errors.dateOfBirth }}
-            </div>
-          </div>
-          <div class="col-12 col-md-6">
-            <label class="auth-label" for="gd">Gender (optional)</label>
-            <select id="gd" v-model="form.gender" class="auth-input no-icon">
-              <option value="">Prefer not to say</option>
-              <option value="male">Male</option>
-              <option value="female">Female</option>
-            </select>
-          </div>
+      <form class="auth-form" novalidate @submit.prevent="next">
+        <div v-if="submitError" class="auth-alert" role="alert">
+          <i class="bi bi-exclamation-circle-fill me-2"></i>{{ submitError }}
         </div>
 
-        <!-- STEP 2: account -->
-        <div v-else-if="step === 1" key="s1" class="row g-3">
-          <div class="col-12">
-            <label class="auth-label" for="un">Username (optional)</label>
-            <input
-              id="un"
-              v-model.trim="form.username"
-              class="auth-input no-icon"
-              :class="{ 'is-invalid': errors.username }"
-              autocomplete="username"
-              placeholder="Leave empty to sign in with your email"
-            />
-            <div v-if="errors.username" class="auth-error">
-              {{ errors.username }}
-            </div>
-          </div>
-          <div class="col-12 col-md-6">
-            <label class="auth-label" for="pw">Password *</label>
-            <div class="auth-field mb-0">
+        <transition name="fade" mode="out-in">
+          <!-- STEP 1: personal -->
+          <div v-if="step === 0" key="s0" class="row g-3">
+            <div class="col-12 col-md-6">
+              <label class="auth-label" for="fn">First name *</label>
               <input
-                id="pw"
-                v-model="form.password"
-                :type="showPw ? 'text' : 'password'"
-                class="auth-input no-icon has-toggle"
-                :class="{ 'is-invalid': errors.password }"
-                autocomplete="new-password"
+                id="fn"
+                v-model.trim="form.firstName"
+                class="auth-input no-icon"
+                :class="{ 'is-invalid': errors.firstName }"
+                autocomplete="given-name"
               />
-              <button
-                type="button"
-                class="auth-toggle"
-                :aria-label="showPw ? 'Hide password' : 'Show password'"
-                @click="showPw = !showPw"
-              >
-                <i
-                  class="bi"
-                  :class="showPw ? 'bi-eye-slash-fill' : 'bi-eye-fill'"
-                ></i>
-              </button>
+              <div v-if="errors.firstName" class="auth-error">
+                {{ errors.firstName }}
+              </div>
             </div>
-            <div v-if="errors.password" class="auth-error">
-              {{ errors.password }}
+            <div class="col-12 col-md-6">
+              <label class="auth-label" for="ln">Last name *</label>
+              <input
+                id="ln"
+                v-model.trim="form.lastName"
+                class="auth-input no-icon"
+                :class="{ 'is-invalid': errors.lastName }"
+                autocomplete="family-name"
+              />
+              <div v-if="errors.lastName" class="auth-error">
+                {{ errors.lastName }}
+              </div>
             </div>
-          </div>
-          <div class="col-12 col-md-6">
-            <label class="auth-label" for="pw2">Confirm password *</label>
-            <input
-              id="pw2"
-              v-model="form.confirm"
-              :type="showPw ? 'text' : 'password'"
-              class="auth-input no-icon"
-              :class="{ 'is-invalid': errors.confirm }"
-              autocomplete="new-password"
-            />
-            <div v-if="errors.confirm" class="auth-error">
-              {{ errors.confirm }}
+            <div class="col-12 col-md-6">
+              <label class="auth-label" for="em">Email *</label>
+              <input
+                id="em"
+                v-model.trim="form.email"
+                type="email"
+                class="auth-input no-icon"
+                :class="{ 'is-invalid': errors.email }"
+                autocomplete="email"
+              />
+              <div v-if="errors.email" class="auth-error">
+                {{ errors.email }}
+              </div>
+            </div>
+            <div class="col-12 col-md-6">
+              <label class="auth-label" for="ph">Phone *</label>
+              <input
+                id="ph"
+                v-model.trim="form.phone"
+                type="tel"
+                class="auth-input no-icon"
+                :class="{ 'is-invalid': errors.phone }"
+                autocomplete="tel"
+                placeholder="+20 100 000 0000"
+              />
+              <div v-if="errors.phone" class="auth-error">
+                {{ errors.phone }}
+              </div>
+            </div>
+            <div class="col-12 col-md-6">
+              <label class="auth-label" for="dob">Date of birth *</label>
+              <input
+                id="dob"
+                v-model="form.dateOfBirth"
+                type="date"
+                :max="today"
+                class="auth-input no-icon"
+                :class="{ 'is-invalid': errors.dateOfBirth }"
+                autocomplete="bday"
+              />
+              <div v-if="errors.dateOfBirth" class="auth-error">
+                {{ errors.dateOfBirth }}
+              </div>
+            </div>
+            <div class="col-12 col-md-6">
+              <label class="auth-label" for="gd">Gender (optional)</label>
+              <select id="gd" v-model="form.gender" class="auth-input no-icon">
+                <option value="">Prefer not to say</option>
+                <option value="male">Male</option>
+                <option value="female">Female</option>
+              </select>
             </div>
           </div>
 
-          <div class="col-12">
-            <div class="meter" aria-hidden="true">
-              <div
-                class="meter-bar"
-                :class="'s' + strength.score"
-                :style="{ width: strength.percent + '%' }"
-              ></div>
+          <!-- STEP 2: account -->
+          <div v-else-if="step === 1" key="s1" class="row g-3">
+            <div class="col-12">
+              <label class="auth-label" for="un">Username (optional)</label>
+              <input
+                id="un"
+                v-model.trim="form.username"
+                class="auth-input no-icon"
+                :class="{ 'is-invalid': errors.username }"
+                autocomplete="username"
+                placeholder="Leave empty to sign in with your email"
+              />
+              <div v-if="errors.username" class="auth-error">
+                {{ errors.username }}
+              </div>
             </div>
-            <div class="small mb-2" :class="'t' + strength.score">
-              Password strength: <strong>{{ strength.label }}</strong>
-            </div>
-            <ul class="rules">
-              <li v-for="c in checks" :key="c.key" :class="{ ok: c.passed }">
-                <i
-                  class="bi"
-                  :class="c.passed ? 'bi-check-circle-fill' : 'bi-circle'"
-                ></i>
-                {{ c.label }}
-              </li>
-            </ul>
-          </div>
-
-          <div class="col-12">
-            <label class="terms">
-              <input v-model="form.terms" type="checkbox" />
-              <span>
-                I accept the
+            <div class="col-12 col-md-6">
+              <label class="auth-label" for="pw">Password *</label>
+              <div class="auth-field mb-0">
+                <input
+                  id="pw"
+                  v-model="form.password"
+                  :type="showPw ? 'text' : 'password'"
+                  class="auth-input no-icon has-toggle"
+                  :class="{ 'is-invalid': errors.password }"
+                  autocomplete="new-password"
+                />
                 <button
                   type="button"
-                  class="auth-link"
-                  @click="termsOpen = true"
+                  class="auth-toggle"
+                  :aria-label="showPw ? 'Hide password' : 'Show password'"
+                  @click="showPw = !showPw"
                 >
-                  terms and conditions</button
-                >.
-              </span>
-            </label>
-            <div v-if="errors.terms" class="auth-error">{{ errors.terms }}</div>
-          </div>
-        </div>
+                  <i
+                    class="bi"
+                    :class="showPw ? 'bi-eye-slash-fill' : 'bi-eye-fill'"
+                  ></i>
+                </button>
+              </div>
+              <div v-if="errors.password" class="auth-error">
+                {{ errors.password }}
+              </div>
+            </div>
+            <div class="col-12 col-md-6">
+              <label class="auth-label" for="pw2">Confirm password *</label>
+              <input
+                id="pw2"
+                v-model="form.confirm"
+                :type="showPw ? 'text' : 'password'"
+                class="auth-input no-icon"
+                :class="{ 'is-invalid': errors.confirm }"
+                autocomplete="new-password"
+              />
+              <div v-if="errors.confirm" class="auth-error">
+                {{ errors.confirm }}
+              </div>
+            </div>
 
-        <!-- STEP 3: documents -->
-        <div v-else-if="step === 2" key="s2">
-          <p class="small text-white-50">
-            Upload the documents below. Accepted: PDF, JPG, PNG or WebP up to
-            {{ rules.maxMB }} MB. Required documents must be added before you
-            can continue.
-          </p>
-          <div class="d-grid gap-3">
-            <DocumentUploader
-              v-for="r in requirements"
-              :key="r.key"
-              v-model="uploads[r.key]"
-              :requirement="r"
-              :disabled="submitting"
-            />
-          </div>
-          <div v-if="errors.documents" class="auth-error mt-2">
-            {{ errors.documents }}
-          </div>
-        </div>
+            <div class="col-12">
+              <div class="meter" aria-hidden="true">
+                <div
+                  class="meter-bar"
+                  :class="'s' + strength.score"
+                  :style="{ width: strength.percent + '%' }"
+                ></div>
+              </div>
+              <div class="small mb-2" :class="'t' + strength.score">
+                Password strength: <strong>{{ strength.label }}</strong>
+              </div>
+              <ul class="rules">
+                <li v-for="c in checks" :key="c.key" :class="{ ok: c.passed }">
+                  <i
+                    class="bi"
+                    :class="c.passed ? 'bi-check-circle-fill' : 'bi-circle'"
+                  ></i>
+                  {{ c.label }}
+                </li>
+              </ul>
+            </div>
 
-        <!-- STEP 4: review -->
-        <div v-else key="s3" class="review">
-          <section class="r-block">
-            <header>
-              <h6>Personal information</h6>
-              <button type="button" class="auth-link" @click="step = 0">
-                Edit
-              </button>
-            </header>
-            <dl>
-              <dt>Name</dt>
-              <dd>{{ form.firstName }} {{ form.lastName }}</dd>
-              <dt>Email</dt>
-              <dd>{{ form.email }}</dd>
-              <dt>Phone</dt>
-              <dd>{{ form.phone }}</dd>
-              <dt>Date of birth</dt>
-              <dd>{{ form.dateOfBirth }}</dd>
-              <dt>Gender</dt>
-              <dd>{{ form.gender || "Not specified" }}</dd>
-            </dl>
-          </section>
-          <section class="r-block">
-            <header>
-              <h6>Account</h6>
-              <button type="button" class="auth-link" @click="step = 1">
-                Edit
-              </button>
-            </header>
-            <dl>
-              <dt>Sign-in</dt>
-              <dd>{{ form.username || form.email }}</dd>
-              <dt>Password</dt>
-              <dd>••••••••</dd>
-              <dt>Terms</dt>
-              <dd>Accepted</dd>
-            </dl>
-          </section>
-          <section class="r-block">
-            <header>
-              <h6>Documents</h6>
-              <button type="button" class="auth-link" @click="step = 2">
-                Edit
-              </button>
-            </header>
-            <ul class="docs">
-              <li v-for="r in requirements" :key="r.key">
-                <i
-                  class="bi"
-                  :class="
-                    uploads[r.key]
-                      ? 'bi-file-earmark-check-fill text-success'
-                      : 'bi-dash-circle text-white-50'
-                  "
-                ></i>
-                <span>{{ r.label }}</span>
-                <span class="text-white-50 small ms-auto text-truncate">
-                  {{
-                    uploads[r.key]
-                      ? uploads[r.key].name +
-                        " · " +
-                        formatBytes(uploads[r.key].size)
-                      : "Not provided"
-                  }}
+            <div class="col-12">
+              <label class="terms">
+                <input v-model="form.terms" type="checkbox" />
+                <span>
+                  I accept the
+                  <button
+                    type="button"
+                    class="auth-link"
+                    @click="termsOpen = true"
+                  >
+                    terms and conditions</button
+                  >.
                 </span>
-              </li>
-            </ul>
-          </section>
-          <p class="small text-white-50 mb-0">
-            After you submit, your application is created with the status
-            <strong>Pending review</strong>. An administrator must approve it
-            before it is accepted.
-          </p>
-        </div>
-      </transition>
-
-      <div class="d-flex justify-content-between gap-2 mt-4 flex-wrap">
-        <button
-          v-if="step > 0"
-          type="button"
-          class="auth-btn-ghost"
-          :disabled="submitting || checking"
-          @click="back"
-        >
-          <i class="bi bi-arrow-left"></i> Back
-        </button>
-        <router-link
-          v-else
-          to="/member/login"
-          class="auth-btn-ghost text-decoration-none"
-        >
-          I already have an account
-        </router-link>
-        <button
-          type="submit"
-          class="auth-btn"
-          :disabled="submitting || checking"
-        >
-          <span
-            v-if="submitting || checking"
-            class="spinner-border spinner-border-sm me-2"
-            aria-hidden="true"
-          ></span>
-          {{
-            step === steps.length - 1
-              ? submitting
-                ? "Submitting..."
-                : "Submit application"
-              : "Continue"
-          }}
-          <i
-            v-if="step < steps.length - 1 && !checking"
-            class="bi bi-arrow-right ms-1"
-          ></i>
-        </button>
-      </div>
-
-      <p v-if="usingMockBackend" class="dev-note">
-        <i class="bi bi-flask-fill"></i>
-        Development backend: this application is saved in this browser only, and
-        uploaded files are kept in memory for this session.
-      </p>
-      <div class="text-center mt-3">
-        <router-link to="/" class="auth-link">Back to website</router-link>
-      </div>
-    </form>
-
-    <!-- Terms -->
-    <transition name="modal-fx">
-      <div
-        v-if="termsOpen"
-        class="agms-modal-backdrop"
-        @mousedown.self="termsOpen = false"
-      >
-        <div
-          class="agms-modal terms-modal"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Terms and conditions"
-        >
-          <div class="d-flex justify-content-between align-items-center mb-3">
-            <h5 class="m-0 fw-bold">Terms and conditions</h5>
-            <button
-              type="button"
-              class="btn-close btn-close-white"
-              aria-label="Close"
-              @click="termsOpen = false"
-            ></button>
+              </label>
+              <div v-if="errors.terms" class="auth-error">
+                {{ errors.terms }}
+              </div>
+            </div>
           </div>
-          <p class="agms-hint">
-            Sample text. The gym should replace it with its own terms before
-            launch.
-          </p>
-          <ol class="small">
-            <li>
-              You confirm that the information and documents you provide are
-              accurate.
-            </li>
-            <li>
-              Your application is reviewed by gym staff and may be approved or
-              rejected.
-            </li>
-            <li>
-              Your personal information is used only to manage your membership.
-            </li>
-            <li>You follow the gym's safety rules and staff instructions.</li>
-          </ol>
+
+          <!-- STEP 3: documents -->
+          <div v-else-if="step === 2" key="s2">
+            <p class="small text-white-50">
+              Upload the documents below. Accepted: PDF, JPG, PNG or WebP up to
+              {{ rules.maxMB }} MB. Required documents must be added before you
+              can continue.
+            </p>
+            <div class="d-grid gap-3">
+              <DocumentUploader
+                v-for="r in requirements"
+                :key="r.key"
+                v-model="uploads[r.key]"
+                :requirement="r"
+                :disabled="submitting"
+              />
+            </div>
+            <div v-if="errors.documents" class="auth-error mt-2">
+              {{ errors.documents }}
+            </div>
+          </div>
+
+          <!-- STEP 4: review -->
+          <div v-else key="s3" class="review">
+            <section class="r-block">
+              <header>
+                <h6>Personal information</h6>
+                <button type="button" class="auth-link" @click="step = 0">
+                  Edit
+                </button>
+              </header>
+              <dl>
+                <dt>Name</dt>
+                <dd>{{ form.firstName }} {{ form.lastName }}</dd>
+                <dt>Email</dt>
+                <dd>{{ form.email }}</dd>
+                <dt>Phone</dt>
+                <dd>{{ form.phone }}</dd>
+                <dt>Date of birth</dt>
+                <dd>{{ form.dateOfBirth }}</dd>
+                <dt>Gender</dt>
+                <dd>{{ form.gender || "Not specified" }}</dd>
+              </dl>
+            </section>
+            <section class="r-block">
+              <header>
+                <h6>Account</h6>
+                <button type="button" class="auth-link" @click="step = 1">
+                  Edit
+                </button>
+              </header>
+              <dl>
+                <dt>Sign-in</dt>
+                <dd>{{ form.username || form.email }}</dd>
+                <dt>Password</dt>
+                <dd>••••••••</dd>
+                <dt>Terms</dt>
+                <dd>Accepted</dd>
+              </dl>
+            </section>
+            <section class="r-block">
+              <header>
+                <h6>Documents</h6>
+                <button type="button" class="auth-link" @click="step = 2">
+                  Edit
+                </button>
+              </header>
+              <ul class="docs">
+                <li v-for="r in requirements" :key="r.key">
+                  <i
+                    class="bi"
+                    :class="
+                      uploads[r.key]
+                        ? 'bi-file-earmark-check-fill text-success'
+                        : 'bi-dash-circle text-white-50'
+                    "
+                  ></i>
+                  <span>{{ r.label }}</span>
+                  <span class="text-white-50 small ms-auto text-truncate">
+                    {{
+                      uploads[r.key]
+                        ? uploads[r.key].name +
+                          " · " +
+                          formatBytes(uploads[r.key].size)
+                        : "Not provided"
+                    }}
+                  </span>
+                </li>
+              </ul>
+            </section>
+            <p class="small text-white-50 mb-0">
+              After you submit, your application is created with the status
+              <strong>Pending review</strong>. An administrator must approve it
+              before it is accepted.
+            </p>
+          </div>
+        </transition>
+
+        <div class="d-flex justify-content-between gap-2 mt-4 flex-wrap">
           <button
+            v-if="step > 0"
             type="button"
-            class="auth-btn w-100 mt-2"
-            @click="acceptTerms"
+            class="auth-btn-ghost"
+            :disabled="submitting || checking"
+            @click="back"
           >
-            I understand and accept
+            <i class="bi bi-arrow-left"></i> Back
+          </button>
+          <router-link
+            v-else
+            to="/member/login"
+            class="auth-btn-ghost text-decoration-none"
+          >
+            I already have an account
+          </router-link>
+          <button
+            type="submit"
+            class="auth-btn"
+            :disabled="submitting || checking"
+          >
+            <span
+              v-if="submitting || checking"
+              class="spinner-border spinner-border-sm me-2"
+              aria-hidden="true"
+            ></span>
+            {{
+              step === steps.length - 1
+                ? submitting
+                  ? "Submitting..."
+                  : "Submit application"
+                : "Continue"
+            }}
+            <i
+              v-if="step < steps.length - 1 && !checking"
+              class="bi bi-arrow-right ms-1"
+            ></i>
           </button>
         </div>
-      </div>
-    </transition>
-  </AuthShell>
+
+        <p v-if="usingMockBackend" class="dev-note">
+          <i class="bi bi-flask-fill"></i>
+          Development backend: this application is saved in this browser only,
+          and uploaded files are kept in memory for this session.
+        </p>
+        <div class="text-center mt-3">
+          <router-link to="/" class="auth-link">Back to website</router-link>
+        </div>
+      </form>
+
+      <!-- Terms -->
+      <transition name="modal-fx">
+        <div
+          v-if="termsOpen"
+          class="agms-modal-backdrop"
+          @mousedown.self="termsOpen = false"
+        >
+          <div
+            class="agms-modal terms-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Terms and conditions"
+          >
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h5 class="m-0 fw-bold">Terms and conditions</h5>
+              <button
+                type="button"
+                class="btn-close btn-close-white"
+                aria-label="Close"
+                @click="termsOpen = false"
+              ></button>
+            </div>
+            <p class="agms-hint">
+              Sample text. The gym should replace it with its own terms before
+              launch.
+            </p>
+            <ol class="small">
+              <li>
+                You confirm that the information and documents you provide are
+                accurate.
+              </li>
+              <li>
+                Your application is reviewed by gym staff and may be approved or
+                rejected.
+              </li>
+              <li>
+                Your personal information is used only to manage your
+                membership.
+              </li>
+              <li>You follow the gym's safety rules and staff instructions.</li>
+            </ol>
+            <button
+              type="button"
+              class="auth-btn w-100 mt-2"
+              @click="acceptTerms"
+            >
+              I understand and accept
+            </button>
+          </div>
+        </div>
+      </transition>
+    </AuthShell>
+  </div>
 </template>
 
 <script setup>
@@ -422,6 +432,7 @@ import {
   passwordStrength,
 } from "../utils/validators";
 import { formatBytes } from "../utils/format";
+import BackButton from "../components/BackButton.vue";
 
 const router = useRouter();
 const steps = [
@@ -810,5 +821,12 @@ onBeforeUnmount(() => {
   .r-block dl {
     grid-template-columns: 95px 1fr;
   }
+}
+.member-page {
+  position: relative;
+}
+.member-page > :deep(*:not(.back-btn)) {
+  box-sizing: border-box;
+  padding-top: calc(76px + env(safe-area-inset-top, 0px)) !important;
 }
 </style>

@@ -37,7 +37,7 @@ const router = useRouter();
 async function exitGuest() {
   const fromMember = auth.inMemberPortal;
   logout();
-  await router.push({ name: fromMember ? "MemberLogin" : "Login" });
+  await router.replace({ name: fromMember ? "MemberLogin" : "Login" });
   toast.info("Guest session ended.");
 }
 </script>

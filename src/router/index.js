@@ -417,9 +417,9 @@ const router = createRouter({
   },
 });
 
-router.beforeEach((to) => {
+router.beforeEach((to, from) => {
   syncMemberSession();
-  const result = checkAccess(to, auth.session);
+  const result = checkAccess(to, auth.session, from);
   if (result && result.path === "/member/application-status" && result.query) {
     toast.info(
       `"${result.query.blocked}" isn't available for this application status.`,
