@@ -132,9 +132,9 @@ export function seedActivationRequests(now = new Date()) {
   return [
     mk(
       "demo-req-1",
-      "ziad",
-      "assem",
-      "ziad",
+      "Mahmoud",
+      "Eldeeb",
+      "Moamen",
       17,
       "male",
       "Moderate",
