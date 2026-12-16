@@ -308,7 +308,12 @@ watch(backendRevision, loadAccount);
 .dash-page {
   padding-bottom: 2rem;
   display: grid;
+  grid-template-columns: minmax(
+    0,
+    1fr
+  ); /* lets the column shrink to the screen width */
   gap: 1rem;
+  max-width: 100%;
 }
 .welcome {
   display: flex;
@@ -455,6 +460,26 @@ a.tile:hover {
 @media (max-width: 575px) {
   .welcome {
     flex-wrap: wrap;
+    padding: 1rem;
+    gap: 0.8rem;
+  }
+  .w-avatar {
+    width: 56px;
+    height: 56px;
+    flex-basis: 56px;
+  }
+  .app-card {
+    padding: 1rem;
+  }
+  .app-card .agms-btn {
+    width: 100%;
+    justify-content: center;
+  }
+  .dates {
+    grid-template-columns: 1fr 1fr;
+  }
+  .tiles {
+    gap: 0.5rem;
   }
 }
 </style>

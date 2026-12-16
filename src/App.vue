@@ -61,7 +61,12 @@ startBackendSync();
   min-height: 100vh;
   align-items: flex-start;
 }
-
+.main-content {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 100vh;
+  overflow-x: clip; /* new */
+}
 .app-container.is-bare {
   display: block;
 }

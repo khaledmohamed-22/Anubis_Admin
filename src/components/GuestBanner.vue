@@ -109,7 +109,23 @@ async function exitGuest() {
     display: none;
   }
   .guest-banner {
-    padding: 0.4rem 0.9rem;
+    padding: 0.35rem 0.75rem;
+    gap: 0.4rem;
+  }
+  .guest-actions {
+    flex: 1 1 100%;
+    flex-wrap: nowrap;
+    gap: 0.4rem;
+  }
+  .guest-actions .guest-exit {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0.25rem 0.4rem;
+    font-size: 0.72rem;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }
 </style>
