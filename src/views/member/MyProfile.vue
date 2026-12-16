@@ -15,14 +15,14 @@
         <GlassPanel title="Account" icon="bi-shield-check">
           <dl class="info">
             <dt>Username</dt>
-            <dd>{{ auth.session.username }}</dd>
+            <dd>{{ auth.safe.username }}</dd>
             <dt>Application</dt>
-            <dd><StatusBadge :status="auth.session.applicationStatus" /></dd>
+            <dd><StatusBadge :status="auth.safe.applicationStatus" /></dd>
             <dt>Membership</dt>
             <dd>
               <StatusBadge
                 kind="membership"
-                :status="auth.session.membershipStatus"
+                :status="auth.safe.membershipStatus"
               />
             </dd>
           </dl>

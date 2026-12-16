@@ -113,6 +113,10 @@ export const auth = reactive({
     return this.isMember && this.session.applicationStatus === "approved";
   },
   // Which half of the app a guest is looking at ("member" | "admin").
+  // Never null: lets templates read fields while the session is being cleared
+  get safe() {
+    return this.session || {};
+  },
   get portal() {
     if (!this.session) return "";
     if (this.session.role === "member") return "member";

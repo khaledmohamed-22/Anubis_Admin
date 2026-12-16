@@ -172,7 +172,7 @@ async function reload(quiet = false) {
   if (!quiet) loading.value = true;
   error.value = "";
   try {
-    const result = await membershipService.get(auth.session.userId);
+    const result = await membershipService.get(auth.safe.userId);
     membership.value = result.membership;
     events.value = result.events;
   } catch (e) {

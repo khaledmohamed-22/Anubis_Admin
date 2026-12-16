@@ -164,21 +164,21 @@ const form = reactive({
 });
 
 function fromSession() {
-  const p = auth.session.profile || {};
+  const p = auth.safe.profile || {};
   Object.keys(form).forEach((k) => {
     form[k] = p[k] || "";
   });
 }
 fromSession();
 watch(
-  () => auth.session && auth.session.profile,
+  () => auth.safe && auth.safe.profile,
   () => {
     if (!dirty.value) fromSession();
   }
 );
 
 const dirty = computed(() => {
-  const p = (auth.session && auth.session.profile) || {};
+  const p = (auth.safe && auth.safe.profile) || {};
   return Object.keys(form).some((k) => (form[k] || "") !== (p[k] || ""));
 });
 const avatarSrc = computed(

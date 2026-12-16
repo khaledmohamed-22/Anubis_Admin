@@ -1,5 +1,6 @@
 <template>
   <div class="login-container">
+    <BackButton />
     <div class="login-card glass-card">
       <img
         src="../assets/Logo.jpg"
@@ -105,7 +106,7 @@ import { useRoute, useRouter } from "vue-router";
 import { auth, loginAdmin, loginGuest } from "../stores/auth";
 import { resolvePostLogin } from "../router/access";
 import { toast } from "../stores/toast";
-
+import BackButton from "../components/BackButton.vue";
 const router = useRouter();
 const route = useRoute();
 const username = ref("");
@@ -157,7 +158,9 @@ const forgotPassword = () => {
   background: linear-gradient(135deg, #000000, #2c3e50, #111);
   padding: 20px;
 }
-
+.login-container {
+  padding-top: calc(76px + env(safe-area-inset-top, 0px));
+}
 /* --- Card Style --- */
 .glass-card {
   background: rgba(255, 255, 255, 0.05);

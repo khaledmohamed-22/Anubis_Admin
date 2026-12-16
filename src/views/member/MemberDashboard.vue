@@ -10,14 +10,14 @@
         </h2>
         <div class="d-flex flex-wrap gap-2 mt-2">
           <StatusBadge
-            :status="auth.session.applicationStatus"
+            :status="auth.safe.applicationStatus"
             :label="
-              'Application: ' + statusMeta(auth.session.applicationStatus).label
+              'Application: ' + statusMeta(auth.safe.applicationStatus).label
             "
           />
           <StatusBadge
             kind="membership"
-            :status="auth.session.membershipStatus"
+            :status="auth.safe.membershipStatus"
             :label="'Membership: ' + membershipLabel"
           />
         </div>
@@ -32,7 +32,7 @@
 
     <!-- Application card (until approved) -->
     <section
-      v-if="auth.session.applicationStatus !== 'approved'"
+      v-if="auth.safe.applicationStatus !== 'approved'"
       class="agms-panel app-card"
       :class="'tone-' + meta.tone"
     >
@@ -215,14 +215,13 @@ const loadingMembership = ref(true);
 const notifications = ref([]);
 const lastMessage = ref("");
 
-const meta = computed(() => statusMeta(auth.session.applicationStatus));
+const meta = computed(() => statusMeta(auth.safe.applicationStatus));
 const membershipLabel = computed(
   () =>
-    (MEMBERSHIP_META[auth.session.membershipStatus] || MEMBERSHIP_META.none)
-      .label
+    (MEMBERSHIP_META[auth.safe.membershipStatus] || MEMBERSHIP_META.none).label
 );
 const canBrowse = computed(() =>
-  memberCanOpen("browse", auth.session.applicationStatus)
+  memberCanOpen("browse", auth.safe.applicationStatus)
 );
 const announcements = computed(() => alertsState.items.slice(0, 3));
 const latestPosts = computed(() =>
@@ -238,7 +237,7 @@ const remainingDays = computed(() =>
 );
 
 const next = computed(() => {
-  const s = auth.session;
+  const s = auth.safe;
   if (s.applicationStatus === "requires_documents") {
     return {
       text: "Upload the documents the administrator asked for.",
@@ -278,7 +277,7 @@ const tiles = [
 
 async function loadAccount() {
   try {
-    const result = await membershipService.get(auth.session.userId);
+    const result = await membershipService.get(auth.safe.userId);
     membership.value = result.membership;
   } catch (_e) {
     membership.value = null;

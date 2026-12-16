@@ -169,10 +169,7 @@
             Your membership and payments are separate from this application.
             Approval doesn't activate a subscription by itself.
           </p>
-          <StatusBadge
-            kind="membership"
-            :status="auth.session.membershipStatus"
-          />
+          <StatusBadge kind="membership" :status="auth.safe.membershipStatus" />
           <div class="mt-3">
             <router-link
               v-if="application.status === 'approved'"

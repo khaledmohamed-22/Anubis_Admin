@@ -178,12 +178,12 @@ const { isGuest, displayName, roleLabel, avatar } = useCurrentUser();
 // Navigation depends on the role. Every `to` maps to a real route
 // (see navigation/adminNav.js and navigation/memberNav.js).
 const nav = computed(() => (auth.inMemberPortal ? memberNav : adminNav));
-const homeLink = computed(() => homeFor(auth.session));
+const homeLink = computed(() => homeFor(auth.safe));
 
 // Member links that need an approved (or non-rejected) application are shown
 // locked, with the reason, instead of leading to a dead end.
 const isLocked = (item) =>
-  auth.isMember && !memberCanOpen(item.needs, auth.session.applicationStatus);
+  auth.isMember && !memberCanOpen(item.needs, auth.safe.applicationStatus);
 const lockReason = (item) =>
   item.needs === "approved"
     ? "Available after your application is approved"
@@ -201,8 +201,7 @@ const badgeOf = (item) => {
   if (item.badge === "applications") return pendingApplications.value;
   if (item.badge === "notifications") return unreadNotifications.value;
   if (item.badge === "application" || item.badge === "documents") {
-    return auth.isMember &&
-      auth.session.applicationStatus === "requires_documents"
+    return auth.isMember && auth.safe.applicationStatus === "requires_documents"
       ? 1
       : 0;
   }
