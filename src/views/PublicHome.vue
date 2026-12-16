@@ -6,10 +6,22 @@
           <img src="../assets/Logo.jpg" alt="Anubis Gym Logo" class="logo" />
           <span class="brand-title gradient-text">Anubis Gym</span>
         </a>
-        <button class="btn btn-gradient" @click="goToLogin">
-          <i class="bi bi-box-arrow-in-right me-2"></i>
-          {{ auth.isAuthenticated ? "Go to Dashboard" : "Admin Login" }}
-        </button>
+        <div class="nav-actions">
+          <template v-if="auth.isAuthenticated">
+            <button class="btn btn-gradient" @click="goHome">
+              <i class="bi bi-speedometer2 me-2"></i>
+              {{ auth.inMemberPortal ? "My Portal" : "Go to Dashboard" }}
+            </button>
+          </template>
+          <template v-else>
+            <router-link to="/member/login" class="btn btn-gradient">
+              <i class="bi bi-person-circle me-2"></i>Member Portal
+            </router-link>
+            <router-link to="/login" class="btn btn-outline-light btn-admin">
+              <i class="bi bi-shield-lock me-2"></i>Administrator Login
+            </router-link>
+          </template>
+        </div>
       </div>
     </nav>
 
@@ -21,12 +33,21 @@
           legacy. We are not just a gym; we are a community dedicated to
           building the best version of you.
         </p>
-        <button
-          class="btn btn-gradient btn-lg anim-fade-up-3"
-          @click="scrollToFeatures"
-        >
-          Discover Anubis
-        </button>
+        <div class="hero-actions anim-fade-up-3">
+          <router-link
+            v-if="!auth.isAuthenticated"
+            to="/register"
+            class="btn btn-gradient btn-lg"
+          >
+            <i class="bi bi-person-plus-fill me-2"></i>Become a Member
+          </router-link>
+          <button
+            class="btn btn-outline-light btn-lg"
+            @click="scrollToFeatures"
+          >
+            Discover Anubis
+          </button>
+        </div>
       </div>
     </header>
 
@@ -84,12 +105,12 @@
 
 <script setup>
 import { useRouter } from "vue-router";
-import { auth } from "../stores/auth";
+import { auth, homeFor } from "../stores/auth";
 
 const router = useRouter();
 
-const goToLogin = () => {
-  router.push(auth.isAuthenticated ? "/home" : "/login");
+const goHome = () => {
+  router.push(homeFor(auth.session));
 };
 
 const scrollToFeatures = () => {
@@ -295,5 +316,29 @@ footer p {
 }
 .anim-feature-card-3 {
   animation: fadeInUp 0.8s 0.6s ease-out backwards;
+}
+
+.nav-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+.btn-admin {
+  border-radius: 8px;
+}
+@media (max-width: 575px) {
+  .nav-actions {
+    width: 100%;
+    margin-top: 0.5rem;
+  }
+  .nav-actions .btn {
+    flex: 1;
+  }
 }
 </style>

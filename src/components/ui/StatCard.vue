@@ -31,8 +31,8 @@ import SkeletonBlock from "./SkeletonBlock.vue";
 import { motionEnabled } from "../../composables/motion";
 import { easeOutCubic } from "../../utils/chartMath";
 import { formatNumber } from "../../utils/format";
-import { defineProps } from "vue";
 
+// eslint-disable-next-line no-undef
 const props = defineProps({
   label: { type: String, required: true },
   value: { type: Number, default: 0 },

@@ -2,11 +2,51 @@
   <div class="container py-5">
     <div class="text-center mb-5">
       <h2 class="gradient-text fw-bold display-6">
-        <i class="bi bi-bell-fill me-3"></i> Admin Alerts
+        <i class="bi bi-bell-fill me-3"></i>
+        {{ isMember ? "Notifications" : "Admin Alerts" }}
       </h2>
+      <p v-if="isMember" class="text-white-50 mb-0">
+        Updates about your application, documents, membership and messages.
+      </p>
     </div>
 
-    <div class="card glass-card border-0 shadow-lg p-4 rounded-4 mb-5">
+    <!-- Account-specific inbox: the member's own notifications, or the administrator's. -->
+    <NotificationInbox
+      v-if="!auth.isGuest || isMember"
+      :title="
+        isMember ? 'My notifications' : 'Inbox · new applications & messages'
+      "
+      :empty-message="
+        isMember
+          ? 'We\'ll tell you here when something changes on your account.'
+          : 'New applications and member activity will appear here.'
+      "
+    />
+
+    <!-- Gym announcements are visible to members as read-only. -->
+    <div
+      v-if="isMember"
+      class="card glass-card border-0 shadow-lg p-4 rounded-4"
+    >
+      <h4 class="fw-semibold mb-3 text-light">Gym announcements</h4>
+      <EmptyState
+        v-if="alerts.length === 0"
+        icon="bi-megaphone"
+        title="No announcements"
+        message="Gym announcements will appear here."
+      />
+      <ul v-else class="announcements">
+        <li v-for="a in alerts" :key="a.id" :class="'t-' + a.type">
+          <strong>{{ a.title }}</strong>
+          <p class="mb-0 small">{{ a.message }}</p>
+        </li>
+      </ul>
+    </div>
+
+    <div
+      v-if="!isMember"
+      class="card glass-card border-0 shadow-lg p-4 rounded-4 mb-5"
+    >
       <h4 class="fw-semibold mb-4 text-light">Create New Alert</h4>
       <form novalidate @submit.prevent="addAlert">
         <div class="row g-3">
@@ -59,7 +99,10 @@
       </form>
     </div>
 
-    <div class="card glass-card border-0 shadow-lg p-4 rounded-4">
+    <div
+      v-if="!isMember"
+      class="card glass-card border-0 shadow-lg p-4 rounded-4"
+    >
       <div
         class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2"
       >
@@ -128,6 +171,8 @@
 <script setup>
 import { ref, computed } from "vue";
 import EmptyState from "../components/ui/EmptyState.vue";
+import NotificationInbox from "../components/NotificationInbox.vue";
+import { auth } from "../stores/auth";
 import {
   alertsState,
   addAlert as storeAdd,
@@ -141,6 +186,7 @@ import { toast } from "../stores/toast";
 // Alerts live in a shared store (same localStorage key as before) so the
 // dashboard and top bar can show them too.
 const alerts = computed(() => alertsState.items);
+const isMember = computed(() => auth.inMemberPortal);
 const newAlert = ref({
   title: "",
   message: "",
@@ -258,5 +304,24 @@ const getBadgeClass = (type) => {
 .table td,
 .table th {
   vertical-align: middle;
+}
+.announcements {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+.announcements li {
+  padding: 0.6rem 0.85rem;
+  border-radius: 10px;
+  border-left: 3px solid var(--agms-info);
+  background: rgba(255, 255, 255, 0.05);
+}
+.announcements li.t-warning {
+  border-left-color: var(--agms-warning);
+}
+.announcements li.t-urgent {
+  border-left-color: var(--agms-danger);
 }
 </style>

@@ -66,8 +66,8 @@
 import { ref, computed } from "vue";
 import { useReveal } from "../../composables/motion";
 import { donutSegments } from "../../utils/chartMath";
-import { defineProps } from "vue";
 
+// eslint-disable-next-line no-undef
 const props = defineProps({
   items: { type: Array, required: true }, // [{ label, value }]
   size: { type: Number, default: 180 },

@@ -8,7 +8,7 @@
 </template>
 
 <script setup>
-/* global defineProps */
+// eslint-disable-next-line no-undef
 defineProps({
   icon: { type: String, default: "bi-inbox" },
   title: { type: String, default: "Nothing here yet" },

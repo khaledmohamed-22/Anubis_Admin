@@ -1,13 +1,13 @@
 <template>
   <div class="chats-page container-fluid py-3 px-2 px-md-4">
-    <div class="demo-note">
+    <div v-if="!isMember" class="demo-note">
       <DemoBadge
         label="Demo conversations"
-        hint="No messaging backend is connected. Conversations are sample data stored only in this browser."
+        hint="No messaging backend is connected. Sample conversations are stored only in this browser. Member conversations are real (development backend)."
       />
       <span
-        >Messaging has no backend yet — chats are stored locally in this
-        browser.</span
+        >Sample contacts are demo data. Member conversations are listed
+        first.</span
       >
       <button
         v-guest-lock="'Resetting demo chats'"
@@ -17,6 +17,22 @@
       >
         Reset demo
       </button>
+    </div>
+    <div v-else class="demo-note">
+      <DemoBadge
+        v-if="usingMockBackend"
+        label="Dev mock backend"
+        hint="Messages are stored in this browser by the development backend. A real messaging service replaces it."
+      />
+      <span
+        >Private conversation with the gym's administrators. Only you can see
+        it.</span
+      >
+    </div>
+    <div v-if="liveError" class="demo-note error" role="alert">
+      <i class="bi bi-exclamation-triangle-fill"></i>
+      <span>{{ liveError }}</span>
+      <button type="button" class="link-btn" @click="retryLive">Retry</button>
     </div>
 
     <div class="agms-panel chat-shell" :class="{ 'thread-open': !!activeId }">
@@ -64,6 +80,7 @@
             }}</span>
           </button>
           <button
+            v-if="!isMember"
             type="button"
             :class="{ active: filter === 'online' }"
             @click="filter = 'online'"
@@ -81,8 +98,13 @@
               @click="open(c.contact.id)"
             >
               <span class="avatar-wrap">
-                <img :src="avatarFor(c.contact.name)" alt="" class="avatar" />
+                <img
+                  :src="c.contact.avatar || avatarFor(c.contact.name)"
+                  alt=""
+                  class="avatar"
+                />
                 <span
+                  v-if="!c.contact.live"
                   class="presence"
                   :class="c.contact.online ? 'on' : 'off'"
                   :title="c.contact.online ? 'Online' : 'Offline'"
@@ -90,7 +112,14 @@
               </span>
               <span class="conv-body">
                 <span class="conv-top">
-                  <strong>{{ c.contact.name }}</strong>
+                  <strong
+                    >{{ c.contact.name
+                    }}<span
+                      v-if="c.contact.live && !isMember"
+                      class="agms-chip member-chip"
+                      >Member</span
+                    ></strong
+                  >
                   <small>{{ c.last ? shortTime(c.last.at) : "" }}</small>
                 </span>
                 <span class="conv-bottom">
@@ -109,15 +138,14 @@
             </button>
           </li>
         </ul>
+        <div v-if="liveLoading && !visible.length" class="p-3">
+          <SkeletonBlock height="3.5rem" />
+        </div>
         <EmptyState
-          v-if="!visible.length"
+          v-else-if="!visible.length"
           icon="bi-chat-square-dots"
           title="No conversations"
-          :message="
-            query
-              ? 'Nothing matches your search.'
-              : 'Nothing to show for this filter.'
-          "
+          :message="query ? 'Nothing matches your search.' : emptyHint"
         />
       </aside>
 
@@ -134,15 +162,26 @@
               <i class="bi bi-arrow-left"></i>
             </button>
             <span class="avatar-wrap">
-              <img :src="avatarFor(activeContact.name)" alt="" class="avatar" />
+              <img
+                :src="activeContact.avatar || avatarFor(activeContact.name)"
+                alt=""
+                class="avatar"
+              />
               <span
+                v-if="!activeContact.live"
                 class="presence"
                 :class="activeContact.online ? 'on' : 'off'"
               ></span>
             </span>
             <div class="thread-who">
               <strong>{{ activeContact.name }}</strong>
-              <small :class="{ online: activeContact.online }">
+              <small v-if="activeContact.live"
+                >{{ activeContact.role
+                }}{{
+                  activeContact.email ? " · " + activeContact.email : ""
+                }}</small
+              >
+              <small v-else :class="{ online: activeContact.online }">
                 {{
                   activeContact.online
                     ? "Online"
@@ -161,6 +200,7 @@
               <i class="bi bi-info-circle"></i>
             </button>
             <button
+              v-if="!activeContact.live"
               v-guest-lock="'Clearing a conversation'"
               type="button"
               class="icon-btn"
@@ -177,7 +217,11 @@
               v-if="!groups.length"
               icon="bi-chat-heart"
               title="Say hello"
-              message="No messages in this conversation yet."
+              :message="
+                isMember
+                  ? 'Write to the gym team below. Replies will appear here.'
+                  : 'No messages in this conversation yet.'
+              "
             />
             <template v-for="g in groups" :key="g.label">
               <div class="day-sep">
@@ -226,10 +270,15 @@
               v-guest-lock="'Sending messages'"
               type="submit"
               class="send-btn"
-              :disabled="!draft.trim()"
+              :disabled="!draft.trim() || sending"
               aria-label="Send message"
             >
-              <i class="bi bi-send-fill"></i>
+              <span
+                v-if="sending"
+                class="spinner-border spinner-border-sm"
+                aria-hidden="true"
+              ></span>
+              <i v-else class="bi bi-send-fill"></i>
             </button>
           </form>
         </template>
@@ -246,12 +295,13 @@
       <!-- Contact info -->
       <aside v-if="activeContact && showInfo" class="info-pane">
         <img
-          :src="avatarFor(activeContact.name, 160)"
+          :src="activeContact.avatar || avatarFor(activeContact.name, 160)"
           alt=""
           class="info-avatar"
         />
         <h6 class="fw-bold mt-2 mb-0">{{ activeContact.name }}</h6>
         <span
+          v-if="!activeContact.live"
           class="agms-chip mt-1"
           :class="activeContact.online ? 'is-success' : ''"
           >{{ activeContact.online ? "Online" : "Offline" }}</span
@@ -261,20 +311,21 @@
             <dt>Role</dt>
             <dd>{{ activeContact.role }}</dd>
           </div>
-          <div>
+          <div v-if="activeContact.email">
             <dt>Email</dt>
             <dd>{{ activeContact.email }}</dd>
           </div>
-          <div>
+          <div v-if="activeContact.phone">
             <dt>Phone</dt>
             <dd>{{ activeContact.phone }}</dd>
           </div>
-          <div>
+          <div v-if="activeContact.note">
             <dt>Note</dt>
             <dd>{{ activeContact.note }}</dd>
           </div>
         </dl>
         <button
+          v-if="!activeContact.live"
           type="button"
           class="agms-btn agms-btn-ghost agms-btn-sm w-100"
           @click="markUnread(activeContact.id)"
@@ -290,8 +341,12 @@
 import { ref, computed, watch, nextTick, onMounted } from "vue";
 import EmptyState from "../components/ui/EmptyState.vue";
 import DemoBadge from "../components/ui/DemoBadge.vue";
+import SkeletonBlock from "../components/ui/SkeletonBlock.vue";
+import { usingMockBackend } from "../services/member/backend";
 import {
-  chat,
+  contactsList,
+  liveChat,
+  refreshLiveChat,
   totalUnread,
   getConversation,
   lastMessage,
@@ -310,6 +365,16 @@ import { avatarFor } from "../utils/avatar";
 import { timeAgo, formatTime, dayLabel, formatDate } from "../utils/format";
 
 const isGuest = computed(() => auth.isGuest);
+const isMember = computed(() => auth.inMemberPortal);
+const sending = ref(false);
+const liveError = computed(() => liveChat.error);
+const liveLoading = computed(() => liveChat.loading);
+const emptyHint = computed(() =>
+  isMember.value
+    ? "Your conversation with the gym will appear here."
+    : "Nothing to show for this filter."
+);
+const retryLive = () => refreshLiveChat();
 const query = ref("");
 const filter = ref("all");
 const activeId = ref("");
@@ -320,13 +385,25 @@ const inputEl = ref(null);
 
 onMounted(() => {
   // Desktop opens the first conversation; mobile starts on the list.
-  if (window.innerWidth >= 992 && chat.conversations.length) {
+  refreshLiveChat({ quiet: true });
+  // Members have a single conversation: open it straight away.
+  if (isMember.value && contactsList.value.length) {
+    open(contactsList.value[0].id);
+  } else if (window.innerWidth >= 992 && sortedConversations.value.length) {
     open(sortedConversations.value[0].contact.id);
   }
 });
 
+// A member's conversation arrives after loading: open it when it appears.
+watch(
+  () => contactsList.value.length,
+  (n) => {
+    if (isMember.value && n && !activeId.value) open(contactsList.value[0].id);
+  }
+);
+
 const sortedConversations = computed(() =>
-  chat.contacts
+  contactsList.value
     .map((contact) => {
       const conv = getConversation(contact.id) || {
         contactId: contact.id,
@@ -355,7 +432,7 @@ const visible = computed(() => {
 });
 
 const activeContact = computed(
-  () => chat.contacts.find((c) => c.id === activeId.value) || null
+  () => contactsList.value.find((c) => c.id === activeId.value) || null
 );
 const activeConv = computed(() =>
   activeId.value ? getConversation(activeId.value) : null
@@ -405,17 +482,25 @@ function autoGrow() {
   el.style.height = Math.min(el.scrollHeight, 120) + "px";
 }
 
-function send() {
-  if (!guardWrite("Sending messages")) return;
+async function send() {
+  if (!guardWrite("Sending messages", { allowMembers: true })) return;
   const text = draft.value.trim();
-  if (!text || !activeId.value) return;
-  sendMessage(activeId.value, text);
-  draft.value = "";
-  nextTick(autoGrow);
+  if (!text || !activeId.value || sending.value) return;
+  sending.value = true;
+  try {
+    await sendMessage(activeId.value, text);
+    draft.value = "";
+    nextTick(autoGrow);
+    scrollDown();
+  } catch (e) {
+    toast.error(e.message || "Your message could not be sent.");
+  } finally {
+    sending.value = false;
+  }
 }
 
 function readAll() {
-  if (!guardWrite("Marking all as read")) return;
+  if (!guardWrite("Marking all as read", { allowMembers: true })) return;
   markAllRead();
   toast.success("All conversations marked as read.");
 }
@@ -455,6 +540,16 @@ async function resetDemo() {
 .chats-page {
   max-width: 1500px;
   margin: 0 auto;
+}
+.demo-note.error {
+  border-color: rgba(255, 77, 94, 0.45);
+  color: #ffb3bb;
+}
+.member-chip {
+  margin-left: 0.4rem;
+  padding: 0 0.4rem;
+  font-size: 0.62rem;
+  vertical-align: middle;
 }
 .demo-note {
   display: flex;

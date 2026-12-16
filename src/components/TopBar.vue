@@ -22,7 +22,7 @@
       </span>
 
       <router-link
-        to="/chats"
+        :to="links.messages"
         class="topbar-icon-btn"
         title="Messages"
         aria-label="Messages"
@@ -34,14 +34,14 @@
       </router-link>
 
       <router-link
-        to="/notifications"
+        :to="links.notifications"
         class="topbar-icon-btn"
         title="Notifications"
         aria-label="Notifications"
       >
         <i class="bi bi-bell"></i>
-        <span v-if="alertsState.items.length > 0" class="dot-badge">{{
-          alertsState.items.length > 9 ? "9+" : alertsState.items.length
+        <span v-if="notificationCount > 0" class="dot-badge">{{
+          notificationCount > 9 ? "9+" : notificationCount
         }}</span>
       </router-link>
 
@@ -74,7 +74,16 @@
               </div>
             </div>
             <router-link
-              to="/settings"
+              v-if="auth.inMemberPortal"
+              to="/member/profile"
+              class="menu-item"
+              role="menuitem"
+              @click="menuOpen = false"
+            >
+              <i class="bi bi-person-vcard"></i> My Profile
+            </router-link>
+            <router-link
+              :to="links.settings"
               class="menu-item"
               role="menuitem"
               @click="menuOpen = false"
@@ -82,12 +91,13 @@
               <i class="bi bi-gear"></i> Settings
             </router-link>
             <router-link
-              to="/about"
+              :to="links.about"
               class="menu-item"
               role="menuitem"
               @click="menuOpen = false"
             >
-              <i class="bi bi-info-circle"></i> About AGMS
+              <i class="bi bi-info-circle"></i>
+              {{ auth.inMemberPortal ? "About Anubis Gym" : "About AGMS" }}
             </router-link>
             <button
               type="button"
@@ -109,7 +119,8 @@
 import { ref, computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { openSidebar } from "../stores/ui";
-import { logout } from "../stores/auth";
+import { auth, logout } from "../stores/auth";
+import { unreadNotifications } from "../stores/backendSync";
 import { totalUnread } from "../stores/chat";
 import { alertsState } from "../stores/alerts";
 import { confirmDialog } from "../stores/confirm";
@@ -121,6 +132,30 @@ import { formatDate } from "../utils/format";
 const route = useRoute();
 const router = useRouter();
 const { isGuest, displayName, roleLabel, avatar, firstName } = useCurrentUser();
+
+// Role-aware destinations: members stay inside /member/*.
+const links = computed(() =>
+  auth.inMemberPortal
+    ? {
+        messages: "/member/messages",
+        notifications: "/member/notifications",
+        settings: "/member/settings",
+        about: "/member/about",
+      }
+    : {
+        messages: "/chats",
+        notifications: "/notifications",
+        settings: "/settings",
+        about: "/about",
+      }
+);
+const notificationCount = computed(
+  () =>
+    unreadNotifications.value +
+    (auth.isAdmin || (auth.isGuest && !auth.inMemberPortal)
+      ? alertsState.items.length
+      : 0)
+);
 
 const menuOpen = ref(false);
 const menuWrap = ref(null);
@@ -145,8 +180,9 @@ async function signOut() {
     icon: "bi-box-arrow-right",
   });
   if (!ok) return;
+  const wasMember = auth.inMemberPortal;
   logout();
-  await router.push({ name: "Login" });
+  await router.push({ name: wasMember ? "MemberLogin" : "Login" });
   toast.success(guest ? "Guest session ended." : "You have been signed out.");
 }
 </script>

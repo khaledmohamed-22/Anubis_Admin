@@ -3,7 +3,17 @@ import { reactive } from "vue";
 import { readJSON, writeJSON, removeKey } from "../utils/storage";
 import { STORAGE_KEYS } from "../config";
 
-export function defaultSettings() {
+// Settings are stored per account scope: the administrator keeps the original
+// key; every member gets their own key, so members never share preferences.
+let scopeKey = STORAGE_KEYS.settings;
+let scopeRole = "admin";
+
+export function memberScopeKey(userId) {
+  return STORAGE_KEYS.memberSettingsPrefix + userId;
+}
+
+export function defaultSettings(role = scopeRole) {
+  if (role === "member") return defaultMemberSettings();
   return {
     general: {
       gymName: "Anubis Gym",
@@ -55,6 +65,42 @@ export function defaultSettings() {
   };
 }
 
+// Member preferences. Gym-wide and administrator settings do not exist here.
+function defaultMemberSettings() {
+  return {
+    general: {},
+    profile: {
+      firstName: "",
+      lastName: "",
+      email: "",
+      phone: "",
+      bio: "",
+      avatar: "",
+    },
+    account: { username: "", recoveryEmail: "" },
+    preferences: { language: "en", timezone: "Africa/Cairo" },
+    notifications: {
+      toasts: true,
+      applicationUpdates: true,
+      messages: true,
+      announcements: true,
+      membershipReminders: true,
+    },
+    appearance: {
+      fontSize: "default",
+      density: "comfortable",
+      animations: true,
+      glass: true,
+      highContrast: false,
+    },
+    security: {
+      sessionTimeoutMin: 30,
+      twoFactor: false,
+      loginAlerts: true,
+    },
+  };
+}
+
 function mergeDeep(base, extra) {
   const out = Array.isArray(base) ? [...base] : { ...base };
   if (!extra || typeof extra !== "object") return out;
@@ -77,11 +123,29 @@ function mergeDeep(base, extra) {
 }
 
 export const settings = reactive(
-  mergeDeep(defaultSettings(), readJSON(STORAGE_KEYS.settings, {}))
+  mergeDeep(defaultSettings("admin"), readJSON(STORAGE_KEYS.settings, {}))
 );
 
 function persist() {
-  return writeJSON(STORAGE_KEYS.settings, JSON.parse(JSON.stringify(settings)));
+  return writeJSON(scopeKey, JSON.parse(JSON.stringify(settings)));
+}
+
+// Switch the active settings to another account scope (called by the auth
+// store on login/logout). Replaces every section so nothing leaks across users.
+export function switchSettingsScope(role, userId) {
+  scopeRole = role === "member" ? "member" : "admin";
+  scopeKey =
+    scopeRole === "member" && userId
+      ? memberScopeKey(userId)
+      : STORAGE_KEYS.settings;
+  const next = mergeDeep(defaultSettings(scopeRole), readJSON(scopeKey, {}));
+  Object.keys(settings).forEach((k) => {
+    if (!(k in next)) delete settings[k];
+  });
+  Object.keys(next).forEach((k) => {
+    settings[k] = next[k];
+  });
+  applyAppearance();
 }
 
 const FONT_SIZES = { small: "15px", default: "16px", large: "17.5px" };
@@ -106,11 +170,11 @@ export function saveSection(section, values) {
 }
 
 export function resetSettings() {
-  const fresh = defaultSettings();
+  const fresh = defaultSettings(scopeRole);
   Object.keys(fresh).forEach((k) => {
     settings[k] = fresh[k];
   });
-  removeKey(STORAGE_KEYS.settings);
+  removeKey(scopeKey);
   applyAppearance();
 }
 

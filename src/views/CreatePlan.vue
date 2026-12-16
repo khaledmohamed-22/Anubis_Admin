@@ -249,6 +249,8 @@ import axios from "axios";
 import { guardWrite } from "../composables/useGuest";
 import { confirmDialog } from "../stores/confirm";
 import { toast } from "../stores/toast";
+import { sampleList } from "../data/sampleApi";
+import { markSample, clearSample } from "../stores/sampleData";
 
 const API_URL =
   "https://anubis-subscriptionplan.onrender.com/api/v2/subscription_plans/";
@@ -286,9 +288,11 @@ export default {
       try {
         const response = await axios.get(API_URL);
         this.plans = response.data.data || response.data;
+        clearSample("Subscription Plans");
       } catch (error) {
         console.error("Error loading plans:", error);
-        toast.error("Could not load existing plans.");
+        this.plans = sampleList("plans");
+        markSample("Subscription Plans");
       } finally {
         this.isLoading = false;
       }

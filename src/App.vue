@@ -14,6 +14,8 @@
         <TopBar />
       </header>
 
+      <SampleDataBanner />
+
       <router-view v-slot="{ Component, route: current }">
         <transition name="page" mode="out-in">
           <component :is="Component" :key="current.path" />
@@ -32,11 +34,13 @@ import { useRoute, useRouter } from "vue-router";
 import SideBar from "./components/SideBar.vue";
 import TopBar from "./components/TopBar.vue";
 import GuestBanner from "./components/GuestBanner.vue";
+import SampleDataBanner from "./components/ui/SampleDataBanner.vue";
 import ToastHost from "./components/ui/ToastHost.vue";
 import ConfirmDialog from "./components/ui/ConfirmDialog.vue";
 import { auth } from "./stores/auth";
 import { ui, closeSidebar } from "./stores/ui";
 import { useIdleLogout } from "./composables/useIdleLogout";
+import { startBackendSync } from "./stores/backendSync";
 
 const route = useRoute();
 const router = useRouter();
@@ -47,6 +51,7 @@ const showShell = computed(
 );
 
 useIdleLogout(router);
+startBackendSync();
 </script>
 
 <style>

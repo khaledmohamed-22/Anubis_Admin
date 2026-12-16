@@ -92,8 +92,8 @@ import { ref, computed } from "vue";
 import { useElementWidth, useReveal } from "../../composables/motion";
 import { niceTicks, scaleLinear } from "../../utils/chartMath";
 import { formatCompact, formatNumber } from "../../utils/format";
-import { defineProps } from "vue";
 
+// eslint-disable-next-line no-undef
 const props = defineProps({
   labels: { type: Array, required: true },
   values: { type: Array, required: true },

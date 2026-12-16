@@ -7,8 +7,7 @@
 </template>
 
 <script setup>
-import { defineProps } from "vue";
-
+// eslint-disable-next-line no-undef
 defineProps({
   width: { type: String, default: "100%" },
   height: { type: String, default: "1rem" },

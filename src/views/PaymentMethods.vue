@@ -206,6 +206,8 @@
 
 <script setup>
 import { ref, onMounted } from "vue";
+import { sampleList } from "../data/sampleApi";
+import { markSample, clearSample } from "../stores/sampleData";
 import axios from "axios";
 import EmptyState from "../components/ui/EmptyState.vue";
 import { guardWrite } from "../composables/useGuest";
@@ -239,10 +241,11 @@ const fetchMethods = async () => {
     const response = await axios.get(API_URL);
     // Handle different response structures (data.data or just data)
     methods.value = response.data.data || response.data || [];
+    clearSample("Payment Providers");
   } catch (error) {
     console.error("Error fetching methods:", error);
-    loadError.value = true;
-    toast.error("Failed to load payment methods.");
+    methods.value = sampleList("providers");
+    markSample("Payment Providers");
   } finally {
     isLoading.value = false;
   }

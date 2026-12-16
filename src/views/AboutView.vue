@@ -80,16 +80,17 @@
       </div>
       <p>© {{ year }} Anubis Gym · {{ APP_SHORT }} v{{ APP_VERSION }}</p>
       <div class="footer-links">
-        <router-link to="/home">Dashboard</router-link>
-        <router-link to="/settings">Settings</router-link>
-        <router-link to="/chats">Messages</router-link>
+        <router-link :to="links.home">Dashboard</router-link>
+        <router-link :to="links.settings">Settings</router-link>
+        <router-link :to="links.messages">Messages</router-link>
       </div>
     </footer>
   </div>
 </template>
 
 <script setup>
-import { version as vueVersion } from "vue";
+import { version as vueVersion, computed } from "vue";
+import { auth } from "../stores/auth";
 import GlassPanel from "../components/ui/GlassPanel.vue";
 import { APP_NAME, APP_SHORT, APP_VERSION, APP_RELEASE_DATE } from "../config";
 
@@ -128,7 +129,18 @@ const capabilities = [
   },
 ];
 
-const modules = [
+const isMember = computed(() => auth.inMemberPortal);
+const links = computed(() =>
+  isMember.value
+    ? {
+        home: "/member/dashboard",
+        settings: "/member/settings",
+        messages: "/member/messages",
+      }
+    : { home: "/home", settings: "/settings", messages: "/chats" }
+);
+
+const adminModules = [
   {
     icon: "bi-speedometer2",
     label: "Dashboard",
@@ -197,6 +209,58 @@ const modules = [
     to: "/subscription",
   },
 ];
+
+const memberModules = [
+  {
+    icon: "bi-speedometer2",
+    label: "Dashboard",
+    text: "Your overview",
+    to: "/member/dashboard",
+  },
+  {
+    icon: "bi-card-checklist",
+    label: "Application",
+    text: "Status & feedback",
+    to: "/member/application-status",
+  },
+  {
+    icon: "bi-folder2-open",
+    label: "Documents",
+    text: "Your uploads",
+    to: "/member/documents",
+  },
+  {
+    icon: "bi-person-vcard",
+    label: "Membership",
+    text: "Your membership",
+    to: "/member/membership",
+  },
+  {
+    icon: "bi-card-list",
+    label: "Plans",
+    text: "Subscription plans",
+    to: "/member/plans",
+  },
+  {
+    icon: "bi-person-arms-up",
+    label: "Coaches",
+    text: "Meet the team",
+    to: "/member/coaches",
+  },
+  {
+    icon: "bi-megaphone-fill",
+    label: "Events",
+    text: "News & events",
+    to: "/member/events",
+  },
+  {
+    icon: "bi-chat-left-text-fill",
+    label: "Messages",
+    text: "Contact the gym",
+    to: "/member/messages",
+  },
+];
+const modules = computed(() => (isMember.value ? memberModules : adminModules));
 
 const stack = [
   {

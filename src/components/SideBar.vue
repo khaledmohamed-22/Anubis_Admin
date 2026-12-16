@@ -6,7 +6,7 @@
     :aria-hidden="isMobile && !ui.sidebarOpen ? 'true' : undefined"
   >
     <div class="sidebar-brand">
-      <router-link to="/home" class="brand-link" @click="closeSidebar">
+      <router-link :to="homeLink" class="brand-link" @click="closeSidebar">
         <img
           src="../assets/Logo.jpg"
           alt="Anubis Gym Logo"
@@ -16,7 +16,9 @@
         />
         <span class="brand-text">
           <span class="brand-title">Anubis Gym</span>
-          <span class="brand-sub">Management System</span>
+          <span class="brand-sub">{{
+            auth.inMemberPortal ? "Member Portal" : "Management System"
+          }}</span>
         </span>
       </router-link>
       <button
@@ -59,7 +61,21 @@
               <div class="nav-sub" :class="{ open: isOpen(item.label) }">
                 <ul class="nav-sub-inner">
                   <li v-for="child in item.children" :key="child.to">
+                    <a
+                      v-if="isLocked(child)"
+                      href="#"
+                      class="nav-link nav-child is-locked"
+                      :title="lockReason(child)"
+                      aria-disabled="true"
+                      :tabindex="isOpen(item.label) ? 0 : -1"
+                      @click.prevent="onLockedClick"
+                    >
+                      <i class="bi nav-icon" :class="child.icon"></i>
+                      <span class="nav-text">{{ child.label }}</span>
+                      <i class="bi bi-lock-fill lock-icon"></i>
+                    </a>
                     <router-link
+                      v-else
                       :to="child.to"
                       custom
                       v-slot="{ href, navigate }"
@@ -142,7 +158,13 @@ import {
 } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { ui, closeSidebar } from "../stores/ui";
-import { logout } from "../stores/auth";
+import { auth, logout, homeFor } from "../stores/auth";
+import { adminNav } from "../navigation/adminNav";
+import { memberNav, memberCanOpen } from "../navigation/memberNav";
+import {
+  pendingApplications,
+  unreadNotifications,
+} from "../stores/backendSync";
 import { totalUnread } from "../stores/chat";
 import { pendingRequests } from "../stores/activation";
 import { confirmDialog } from "../stores/confirm";
@@ -153,113 +175,37 @@ const route = useRoute();
 const router = useRouter();
 const { isGuest, displayName, roleLabel, avatar } = useCurrentUser();
 
-// Single source of truth for navigation. Every `to` maps to a real route.
-const nav = [
-  {
-    section: "Overview",
-    items: [{ label: "Dashboard", icon: "bi-speedometer2", to: "/home" }],
-  },
-  {
-    section: "Management",
-    items: [
-      {
-        label: "Members",
-        icon: "bi-people-fill",
-        children: [
-          {
-            label: "All Members",
-            icon: "bi-grid-fill",
-            to: "/members",
-            exact: true,
-          },
-          {
-            label: "Trainees",
-            icon: "bi-person-lines-fill",
-            to: "/members/trainees",
-          },
-          { label: "Coaches", icon: "bi-award-fill", to: "/members/coaches" },
-          {
-            label: "Specializations",
-            icon: "bi-stars",
-            to: "/specializations",
-          },
-        ],
-      },
-      {
-        label: "Subscriptions",
-        icon: "bi-gem",
-        children: [
-          {
-            label: "Overview",
-            icon: "bi-collection-fill",
-            to: "/subscription",
-            exact: true,
-          },
-          {
-            label: "Subscription Plans",
-            icon: "bi-card-list",
-            to: "/showplans",
-            match: ["/editplan"],
-          },
-          {
-            label: "Create Plan",
-            icon: "bi-plus-circle-fill",
-            to: "/createplan",
-          },
-        ],
-      },
-      { label: "Equipment Inventory", icon: "bi-boxes", to: "/inventory" },
-    ],
-  },
-  {
-    section: "Finance",
-    items: [
-      {
-        label: "Payments",
-        icon: "bi-credit-card-2-front",
-        children: [
-          {
-            label: "Payment Methods",
-            icon: "bi-wallet2",
-            to: "/payment",
-            match: ["/payments"],
-          },
-          {
-            label: "Activate User",
-            icon: "bi-person-check-fill",
-            to: "/activate",
-            badge: "pending",
-          },
-        ],
-      },
-    ],
-  },
-  {
-    section: "Content & Communication",
-    items: [
-      { label: "Posts & Events", icon: "bi-megaphone-fill", to: "/posts" },
-      { label: "Notifications", icon: "bi-bell-fill", to: "/notifications" },
-      {
-        label: "Messages",
-        icon: "bi-chat-left-text-fill",
-        to: "/chats",
-        badge: "unread",
-        match: ["/messages"],
-      },
-    ],
-  },
-  {
-    section: "System",
-    items: [
-      { label: "Settings", icon: "bi-gear-fill", to: "/settings" },
-      { label: "About", icon: "bi-info-circle-fill", to: "/about" },
-    ],
-  },
-];
+// Navigation depends on the role. Every `to` maps to a real route
+// (see navigation/adminNav.js and navigation/memberNav.js).
+const nav = computed(() => (auth.inMemberPortal ? memberNav : adminNav));
+const homeLink = computed(() => homeFor(auth.session));
+
+// Member links that need an approved (or non-rejected) application are shown
+// locked, with the reason, instead of leading to a dead end.
+const isLocked = (item) =>
+  auth.isMember && !memberCanOpen(item.needs, auth.session.applicationStatus);
+const lockReason = (item) =>
+  item.needs === "approved"
+    ? "Available after your application is approved"
+    : "Not available for this application status";
+
+function onLockedClick() {
+  toast.info("Check Application Status to see what is needed.", {
+    title: "Not available yet",
+  });
+}
 
 const badgeOf = (item) => {
   if (item.badge === "unread") return totalUnread.value;
   if (item.badge === "pending") return pendingRequests.value.length;
+  if (item.badge === "applications") return pendingApplications.value;
+  if (item.badge === "notifications") return unreadNotifications.value;
+  if (item.badge === "application" || item.badge === "documents") {
+    return auth.isMember &&
+      auth.session.applicationStatus === "requires_documents"
+      ? 1
+      : 0;
+  }
   return 0;
 };
 
@@ -279,10 +225,12 @@ const groupActive = (group) => group.children.some(isActive);
 // Open/close state for expandable groups. The group containing the current
 // page opens automatically.
 const open = reactive({});
-const groups = nav.flatMap((s) => s.items).filter((i) => i.children);
+const groups = computed(() =>
+  nav.value.flatMap((s) => s.items).filter((i) => i.children)
+);
 
 function syncOpen() {
-  groups.forEach((g) => {
+  groups.value.forEach((g) => {
     if (groupActive(g)) open[g.label] = true;
   });
 }
@@ -341,8 +289,9 @@ async function onLogout() {
     icon: "bi-box-arrow-right",
   });
   if (!ok) return;
+  const wasMember = auth.inMemberPortal;
   logout();
-  await router.push({ name: "Login" });
+  await router.push({ name: wasMember ? "MemberLogin" : "Login" });
   toast.success(guest ? "Guest session ended." : "You have been signed out.");
 }
 </script>
@@ -642,5 +591,18 @@ async function onLogout() {
     align-items: center;
     justify-content: center;
   }
+}
+
+.nav-link.is-locked {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.nav-link.is-locked:hover {
+  background: transparent;
+}
+.lock-icon {
+  margin-left: auto;
+  font-size: 0.75rem;
+  opacity: 0.8;
 }
 </style>

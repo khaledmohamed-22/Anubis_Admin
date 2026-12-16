@@ -168,6 +168,8 @@
 </template>
 <script setup>
 import { ref, computed, onMounted } from "vue";
+import { sampleList } from "../data/sampleApi";
+import { markSample, clearSample } from "../stores/sampleData";
 import DetailModal from "../components/ui/DetailModal.vue";
 import { avatarFor } from "../utils/avatar";
 import { guardWrite } from "../composables/useGuest";
@@ -228,9 +230,12 @@ const fetchCoaches = async () => {
 
     // Use the same logic as TraineesList to find the data array
     coaches.value = data.data || data || [];
+    clearSample("Coach Profiles");
   } catch (err) {
     console.error("Fetch Error:", err);
-    error.value = err.message; // This will trigger the error message in the template
+    // Show labelled sample data instead of an empty error page.
+    coaches.value = sampleList("coaches");
+    markSample("Coach Profiles");
   } finally {
     isLoading.value = false;
   }

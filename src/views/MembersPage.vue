@@ -11,7 +11,11 @@
               src="../assets/pexels-cesar-galeao-1673528-3289711.jpg"
               alt="People working out"
               class="image"
-              onerror="this.onerror=null; this.src='https://placehold.co/300x300/69d2e7/000000?text=Trainees';"
+              onerror="
+                this.onerror = null;
+                this.src =
+                  'https://placehold.co/300x300/69d2e7/000000?text=Trainees';
+              "
             />
             <div class="overlay">
               <span>View Trainees</span>
@@ -29,7 +33,11 @@
               src="../assets/pexels-thisisengineering-3912953.jpg"
               alt="A fitness coach training a client"
               class="image"
-              onerror="this.onerror=null; this.src='https://placehold.co/300x300/fa6900/000000?text=Coaches';"
+              onerror="
+                this.onerror = null;
+                this.src =
+                  'https://placehold.co/300x300/fa6900/000000?text=Coaches';
+              "
             />
             <div class="overlay">
               <span>View Coaches</span>

@@ -49,4 +49,55 @@ export const STORAGE_KEYS = {
   activation: "agms.activation.v1",
   loginHistory: "agms.loginHistory.v1",
   session: "agms.session.v1",
+  // Remember-me for members (an opaque user id + expiry only; never a password).
+  memberRemember: "agms.member.remember.v1",
+  // Development mock backend for the Member Portal (see services/member/mockBackend.js).
+  memberDb: "agms.mock.memberdb.v1",
+  memberSettingsPrefix: "agms.member.settings.v1.",
+};
+
+// Member Portal backend selection.
+// "mock"  -> services/member/mockBackend.js (DEVELOPMENT ONLY, browser-local).
+// "api"   -> not implemented yet: implement the same interface in
+//            services/member/apiBackend.js and switch the mode here.
+export const MEMBER_BACKEND = {
+  mode: "mock",
+  label: "Development mock backend",
+};
+
+// Documents asked from new members. Configurable on purpose: these are sample
+// requirements, NOT legal requirements. Edit this list (or load it from the
+// backend) to match the gym's own policy.
+export const DOCUMENT_REQUIREMENTS = [
+  {
+    key: "national_id",
+    label: "Identification document",
+    description:
+      "National ID, passport or driving licence (clear photo or scan).",
+    required: true,
+  },
+  {
+    key: "profile_photo",
+    label: "Personal photo",
+    description: "A recent, clear photo of your face.",
+    required: true,
+    accept: ["image/jpeg", "image/png", "image/webp"],
+  },
+  {
+    key: "medical_certificate",
+    label: "Medical clearance",
+    description: "Optional doctor's note if you have a medical condition.",
+    required: false,
+  },
+];
+
+// Registration rules (sample values: set them to the gym's real policy).
+export const REGISTRATION_RULES = {
+  minAge: 14,
+  maxAge: 100,
+};
+
+export const DOCUMENT_RULES = {
+  accept: ["application/pdf", "image/jpeg", "image/png", "image/webp"],
+  maxMB: 5,
 };

@@ -1,8 +1,10 @@
 // Loads every backend list the dashboard needs, in parallel. A failing
 // service never blocks the others: each source reports "ok" or "error".
 import { API_SERVICES } from "../config";
+import { sampleList } from "../data/sampleApi";
+import { markSample } from "../stores/sampleData";
 
-async function fetchJson(url, timeoutMs = 25000) {
+export async function fetchJson(url, timeoutMs = 25000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -41,8 +43,10 @@ export async function loadDashboardSources() {
       data[key] = unwrapList(r.value);
       status[key] = "ok";
     } else {
-      data[key] = [];
-      status[key] = "error";
+      // Fall back to clearly labelled sample data so the dashboard stays useful.
+      data[key] = sampleList(key);
+      status[key] = data[key].length ? "sample" : "error";
+      if (data[key].length) markSample(services[i].name);
     }
   });
   return { data, status };

@@ -133,6 +133,8 @@
 import axios from "axios";
 import { guardWrite } from "../composables/useGuest";
 import { toast } from "../stores/toast";
+import { sampleList } from "../data/sampleApi";
+import { markSample, clearSample } from "../stores/sampleData";
 
 // ✅ API Base URL
 const API_URL =
@@ -157,8 +159,16 @@ export default {
     async fetchPlan() {
       try {
         // 1. Get the full list (The link that works)
-        const response = await axios.get(API_URL);
-        const allPlans = response.data.data || response.data;
+        let allPlans;
+        try {
+          const response = await axios.get(API_URL);
+          allPlans = response.data.data || response.data;
+          clearSample("Subscription Plans");
+        } catch (_e) {
+          // Server unreachable: edit a labelled sample plan instead.
+          allPlans = sampleList("plans");
+          markSample("Subscription Plans");
+        }
 
         // 2. Find the specific plan by ID from the list
         // We check both _id (MongoDB) and id just in case

@@ -158,8 +158,8 @@ import {
   scaleLinear,
 } from "../../utils/chartMath";
 import { formatCompact, formatNumber } from "../../utils/format";
-import { defineProps } from "vue";
 
+// eslint-disable-next-line no-undef
 const props = defineProps({
   labels: { type: Array, required: true },
   series: { type: Array, required: true }, // [{ name, values, color? }]

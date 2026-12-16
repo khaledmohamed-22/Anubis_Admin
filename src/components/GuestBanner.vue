@@ -5,26 +5,39 @@
         ><i class="bi bi-eye-fill"></i> Guest Demo Mode</span
       >
       <span class="guest-copy">
-        You're exploring a read-only demo. Creating, editing, deleting and
-        activating are disabled.
+        {{
+          auth.inMemberPortal
+            ? "You're exploring the Member Portal with sample data. Saving, uploading and sending are disabled."
+            : "You're exploring a read-only demo. Creating, editing, deleting and activating are disabled."
+        }}
       </span>
     </div>
-    <button type="button" class="guest-exit" @click="exitGuest">
-      <i class="bi bi-box-arrow-left me-1"></i> Exit Guest Mode
-    </button>
+    <div class="guest-actions">
+      <router-link
+        :to="auth.inMemberPortal ? '/home' : '/member/dashboard'"
+        class="guest-exit"
+      >
+        <i class="bi bi-arrow-left-right me-1"></i>
+        {{ auth.inMemberPortal ? "View admin demo" : "View member demo" }}
+      </router-link>
+      <button type="button" class="guest-exit" @click="exitGuest">
+        <i class="bi bi-box-arrow-left me-1"></i> Exit Guest Mode
+      </button>
+    </div>
   </div>
 </template>
 
 <script setup>
 import { useRouter } from "vue-router";
-import { logout } from "../stores/auth";
+import { auth, logout } from "../stores/auth";
 import { toast } from "../stores/toast";
 
 const router = useRouter();
 
 async function exitGuest() {
+  const fromMember = auth.inMemberPortal;
   logout();
-  await router.push({ name: "Login" });
+  await router.push({ name: fromMember ? "MemberLogin" : "Login" });
   toast.info("Guest session ended.");
 }
 </script>
@@ -69,7 +82,14 @@ async function exitGuest() {
 .guest-copy {
   color: #ffe2a8;
 }
+.guest-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
 .guest-exit {
+  text-decoration: none;
+  display: inline-block;
   border: 1px solid rgba(255, 210, 122, 0.55);
   background: rgba(0, 0, 0, 0.25);
   color: #ffe2a8;

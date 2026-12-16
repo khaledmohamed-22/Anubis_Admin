@@ -90,6 +90,10 @@
           >
           <span class="sep">·</span>
           <router-link to="/" class="forgot-link">Back to website</router-link>
+          <span class="sep">·</span>
+          <router-link to="/member/login" class="forgot-link"
+            >Member Portal</router-link
+          >
         </div>
       </form>
     </div>
@@ -98,7 +102,8 @@
 <script setup>
 import { ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { loginAdmin, loginGuest } from "../stores/auth";
+import { auth, loginAdmin, loginGuest } from "../stores/auth";
+import { resolvePostLogin } from "../router/access";
 import { toast } from "../stores/toast";
 
 const router = useRouter();
@@ -109,26 +114,16 @@ const showPassword = ref(false);
 const isLoading = ref(false);
 const errorMessage = ref("");
 
-// Only allow in-app redirects (blocks "//evil.com" style open redirects).
-const safeRedirect = () => {
-  const target = route.query.redirect;
-  if (
-    typeof target === "string" &&
-    target.startsWith("/") &&
-    !target.startsWith("//")
-  ) {
-    return target;
-  }
-  return "/home";
-};
-
 const handleLogin = async () => {
   errorMessage.value = "";
   isLoading.value = true;
   try {
     // The project has no auth API yet; see stores/auth.js to connect one.
     await loginAdmin({ username: username.value, password: password.value });
-    await router.push(safeRedirect());
+    // Open redirects are blocked and the target must be allowed for admins.
+    await router.push(
+      resolvePostLogin(router, route.query.redirect, auth.session)
+    );
   } catch (err) {
     errorMessage.value = err.message || "Unable to sign in. Please try again.";
   } finally {

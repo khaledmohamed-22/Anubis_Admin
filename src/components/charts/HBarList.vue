@@ -24,8 +24,8 @@
 
 <script setup>
 import { ref, computed, onMounted } from "vue";
-import { defineProps } from "vue";
 
+// eslint-disable-next-line no-undef
 const props = defineProps({
   items: { type: Array, required: true }, // [{ label, value, color? }]
   max: { type: Number, default: 0 }, // 0 = auto (largest value)

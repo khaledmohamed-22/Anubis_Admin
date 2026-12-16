@@ -134,6 +134,8 @@
 
 <script setup>
 import { ref, onMounted, computed } from "vue"; // Import computed
+import { sampleList } from "../data/sampleApi";
+import { markSample, clearSample } from "../stores/sampleData";
 import DetailModal from "../components/ui/DetailModal.vue";
 import { avatarFor } from "../utils/avatar";
 
@@ -193,9 +195,12 @@ const fetchTrainees = async () => {
     }
     const data = await response.json();
     trainees.value = data.data || [];
+    clearSample("Trainee Profiles");
   } catch (err) {
     console.error("Fetch Error:", err);
-    error.value = err.message;
+    // Show labelled sample data instead of an empty error page.
+    trainees.value = sampleList("trainees");
+    markSample("Trainee Profiles");
   } finally {
     isLoading.value = false;
   }

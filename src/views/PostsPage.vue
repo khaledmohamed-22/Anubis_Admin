@@ -113,6 +113,8 @@
 
 <script setup>
 import { ref, onMounted } from "vue";
+import { sampleList } from "../data/sampleApi";
+import { markSample, clearSample } from "../stores/sampleData";
 import EmptyState from "../components/ui/EmptyState.vue";
 import SkeletonBlock from "../components/ui/SkeletonBlock.vue";
 import { guardWrite } from "../composables/useGuest";
@@ -179,10 +181,11 @@ const fetchPosts = async () => {
 
     // Assuming the posts are an array in the 'data' property of the response
     posts.value = data.data || [];
+    clearSample("Posts & Events");
   } catch (error) {
     console.error("Error fetching posts:", error);
-    loadFailed.value = true;
-    toast.error("Could not load posts.");
+    posts.value = sampleList("posts");
+    markSample("Posts & Events");
   } finally {
     isLoading.value = false;
   }

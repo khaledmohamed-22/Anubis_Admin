@@ -26,9 +26,9 @@
 </template>
 
 <script setup>
-import { defineProps } from "vue";
 import DemoBadge from "./DemoBadge.vue";
 
+// eslint-disable-next-line no-undef
 defineProps({
   title: { type: String, default: "" },
   subtitle: { type: String, default: "" },

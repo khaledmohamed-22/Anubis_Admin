@@ -18,15 +18,14 @@
 </template>
 
 <script setup>
-import { defineProps } from "vue";
-import { defineEmits } from "vue";
-
+// eslint-disable-next-line no-undef
 defineProps({
   modelValue: { type: Boolean, default: false },
   label: { type: String, required: true },
   description: { type: String, default: "" },
   disabled: { type: Boolean, default: false },
 });
+// eslint-disable-next-line no-undef
 defineEmits(["update:modelValue"]);
 </script>
 

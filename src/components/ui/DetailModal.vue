@@ -66,10 +66,10 @@
 </template>
 
 <script setup>
-/* global defineProps, defineEmits */
 import { computed, watch, onMounted, onBeforeUnmount } from "vue";
 import { avatarFor } from "../../utils/avatar";
 
+// eslint-disable-next-line no-undef
 const props = defineProps({
   open: { type: Boolean, default: false },
   title: { type: String, default: "" },
@@ -79,6 +79,7 @@ const props = defineProps({
   badges: { type: Array, default: () => [] },
 });
 
+// eslint-disable-next-line no-undef
 const emit = defineEmits(["close"]);
 
 const fallback = computed(() => avatarFor(props.title || "?", 160));

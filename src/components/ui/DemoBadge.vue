@@ -4,17 +4,16 @@
   </span>
 </template>
 
-<script>
-export default {
-  props: {
-    label: { type: String, default: "Demo data" },
-    hint: {
-      type: String,
-      default:
-        "Sample data for demonstration. It is not loaded from the backend.",
-    },
+<script setup>
+// eslint-disable-next-line no-undef
+defineProps({
+  label: { type: String, default: "Demo data" },
+  hint: {
+    type: String,
+    default:
+      "Sample data for demonstration. It is not loaded from the backend.",
   },
-};
+});
 </script>
 
 <style scoped>

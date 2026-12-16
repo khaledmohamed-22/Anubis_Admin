@@ -201,6 +201,8 @@
 
 <script setup>
 import { ref, onMounted } from "vue";
+import { sampleList } from "../data/sampleApi";
+import { markSample, clearSample } from "../stores/sampleData";
 import axios from "axios";
 import EmptyState from "../components/ui/EmptyState.vue";
 import { guardWrite } from "../composables/useGuest";
@@ -245,11 +247,11 @@ const fetchSpecializations = async () => {
     const response = await axios.get(GET_ALL_API);
     // API بيرجع data داخل object => response.data.data
     specializations.value = response.data.data || [];
+    clearSample("Specializations");
   } catch (error) {
     console.error("Error fetching specializations:", error);
-    specializations.value = [];
-    loadFailed.value = true;
-    toast.error("Failed to load specializations.");
+    specializations.value = sampleList("specializations");
+    markSample("Specializations");
   } finally {
     isLoading.value = false;
   }

@@ -1,4 +1,4 @@
-// Signs the administrator out after the inactivity period chosen in
+// Signs the administrator or member out after the inactivity period chosen in
 // Settings → Security (0 = never). Guest sessions are temporary and exempt.
 import { onMounted, onBeforeUnmount } from "vue";
 import { auth, logout } from "../stores/auth";
@@ -17,13 +17,14 @@ export function useIdleLogout(router) {
 
   const check = () => {
     const minutes = Number(settings.security.sessionTimeoutMin) || 0;
-    if (!auth.isAdmin || minutes <= 0) return;
+    if (!(auth.isAdmin || auth.isMember) || minutes <= 0) return;
     if (Date.now() - lastActive > minutes * 60000) {
+      const wasMember = auth.isMember;
       logout();
       toast.info("You were signed out after a period of inactivity.", {
         title: "Session expired",
       });
-      router.push({ name: "Login" });
+      router.push({ name: wasMember ? "MemberLogin" : "Login" });
     }
   };
 

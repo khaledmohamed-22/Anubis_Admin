@@ -84,6 +84,9 @@
         class="quick-btn"
       >
         <i class="bi" :class="a.icon"></i><span>{{ a.label }}</span>
+        <span v-if="a.badge && a.badge.value" class="quick-badge">{{
+          a.badge.value
+        }}</span>
       </router-link>
     </section>
 
@@ -447,6 +450,7 @@ import { useCurrentUser } from "../composables/useCurrentUser";
 import { loadDashboardSources } from "../services/dashboardApi";
 import { activation, pendingRequests } from "../stores/activation";
 import { alertsState } from "../stores/alerts";
+import { pendingApplications } from "../stores/backendSync";
 import { STORAGE_KEYS, API_SERVICES } from "../config";
 import { readJSON } from "../utils/storage";
 import { avatarFor } from "../utils/avatar";
@@ -528,7 +532,7 @@ const okCount = computed(
 );
 const failedSources = computed(() =>
   sourceKeys
-    .filter((k) => status.value[k] === "error")
+    .filter((k) => status.value[k] === "error" || status.value[k] === "sample")
     .map((k) => (API_SERVICES.find((s) => s.key === k) || { name: k }).name)
 );
 const sourcesChipClass = computed(() => {
@@ -693,6 +697,12 @@ const timeline = computed(() => {
 });
 
 const quickActions = [
+  {
+    label: "Member Applications",
+    icon: "bi-person-lines-fill",
+    to: "/applications",
+    badge: pendingApplications,
+  },
   { label: "Create Plan", icon: "bi-plus-circle-fill", to: "/createplan" },
   { label: "Review Requests", icon: "bi-person-check-fill", to: "/activate" },
   { label: "New Post", icon: "bi-megaphone-fill", to: "/posts" },
@@ -811,6 +821,23 @@ const quickActions = [
 .quick-btn .bi {
   color: var(--agms-accent-1);
   transition: color 0.2s ease;
+}
+.quick-btn {
+  position: relative;
+}
+.quick-badge {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+  background: #ff416c;
+  color: #fff;
 }
 .quick-btn:hover {
   background: var(--agms-gradient);

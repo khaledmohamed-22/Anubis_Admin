@@ -7,7 +7,7 @@
         The page <code>{{ $route.fullPath }}</code> doesn't exist or was moved.
       </p>
       <div class="d-flex gap-2 justify-content-center flex-wrap">
-        <router-link to="/home" class="agms-btn"
+        <router-link :to="homePath" class="agms-btn"
           ><i class="bi bi-speedometer2"></i> Go to Dashboard</router-link
         >
         <button
@@ -23,7 +23,10 @@
 </template>
 
 <script setup>
-// Presentational only.
+import { computed } from "vue";
+import { auth, homeFor } from "../stores/auth";
+
+const homePath = computed(() => homeFor(auth.session));
 </script>
 
 <style scoped>
