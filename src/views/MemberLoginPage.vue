@@ -82,10 +82,10 @@
         {{ loading ? "Signing in..." : "Sign in" }}
       </button>
 
-      <div class="auth-divider"><span>or</span></div>
-      <button
+      <div class="divider"><span>or</span></div>
+      <!-- <button
         type="button"
-        class="auth-btn-ghost w-100"
+        class="btn-guest w-100"
         :disabled="loading"
         @click="continueAsGuest"
       >
@@ -93,6 +93,15 @@
         <small class="d-block text-white-50"
           >Explore the Member Portal with sample data (read-only)</small
         >
+      </button> -->
+
+      <button type="button" class="btn-guest w-100" @click="continueAsGuest">
+        <span class="guest-icon"><i class="bi bi-eye-fill"></i></span>
+        <span class="guest-label">
+          <strong>Continue as Guest</strong>
+          <small>Read-only demo · no changes can be made</small>
+        </span>
+        <i class="bi bi-arrow-right guest-arrow"></i>
       </button>
 
       <div class="text-center mt-4">
@@ -209,5 +218,102 @@ async function submit() {
   text-align: center;
   font-size: 0.74rem;
   color: #8b929b;
+}
+
+/* --- Guest access --- */
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 1.25rem 0 1rem;
+  color: #8b929b;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.divider::before,
+.divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.btn-guest {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.7rem 1rem;
+  border-radius: 12px;
+  color: #fff;
+  text-align: left;
+  cursor: pointer;
+  /* Gradient border over a glass fill */
+  border: 1.5px solid transparent;
+  background: linear-gradient(rgba(24, 24, 28, 0.85), rgba(24, 24, 28, 0.85))
+      padding-box,
+    linear-gradient(90deg, #ff4b2b, #ff416c) border-box;
+  transition: transform 0.25s ease, box-shadow 0.3s ease, background 0.3s ease;
+}
+.btn-guest:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px rgba(255, 65, 108, 0.35);
+  background: linear-gradient(
+        rgba(255, 65, 108, 0.16),
+        rgba(255, 65, 108, 0.16)
+      )
+      padding-box,
+    linear-gradient(90deg, #ff4b2b, #ff416c) border-box;
+}
+.btn-guest:active {
+  transform: translateY(0) scale(0.985);
+}
+.guest-icon {
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+  background: linear-gradient(135deg, #ff4b2b, #ff416c);
+  box-shadow: 0 4px 12px rgba(255, 65, 108, 0.4);
+}
+.guest-label {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+  flex: 1;
+  min-width: 0;
+}
+.guest-label strong {
+  font-size: 1rem;
+}
+.guest-label small {
+  color: #aab0b8;
+  font-size: 0.74rem;
+}
+.guest-arrow {
+  color: #ff8aa3;
+  transition: transform 0.25s ease;
+}
+.btn-guest:hover .guest-arrow {
+  transform: translateX(4px);
+}
+
+.access-note {
+  margin: 1rem 0 0;
+  padding: 0.7rem 0.85rem;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px dashed rgba(255, 255, 255, 0.14);
+  color: #aab0b8;
+  font-size: 0.76rem;
+  line-height: 1.5;
+}
+.access-note strong {
+  color: #e6e6e6;
 }
 </style>
